@@ -1,0 +1,202 @@
+import { useCallback, useMemo, useRef, useState } from "react";
+import { toast } from "react-toastify";
+import { utils, writeFileXLSX } from "xlsx";
+
+import { API_URL, baseToastConfig, sleep } from "../constants/appConstants.js";
+
+const useScholarScraper = () => {
+  const [profileUrl, setProfileUrl] = useState("");
+  const [maxPages, setMaxPages] = useState(20);
+  const [delaySeconds, setDelaySeconds] = useState(5);
+  const [articles, setArticles] = useState([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [progressLogs, setProgressLogs] = useState([]);
+  const [downloadReady, setDownloadReady] = useState(false);
+  const [scholarName, setScholarName] = useState("");
+
+  const milestoneRef = useRef(0);
+
+  const hasArticles = Boolean(articles.length);
+  const hasUrlInput = Boolean(profileUrl.trim());
+
+  const totalCitations = useMemo(
+    () =>
+      articles.reduce((sum, article) => sum + Number(article.citedBy || 0), 0),
+    [articles]
+  );
+
+  const latestYear = useMemo(() => {
+    const years = articles
+      .map((item) => Number(item.year))
+      .filter((value) => Number.isFinite(value));
+    return years.length ? Math.max(...years) : "—";
+  }, [articles]);
+
+  const pushLog = useCallback((message) => {
+    setProgressLogs((prev) => [...prev.slice(-7), message]);
+  }, []);
+
+  const announceMilestones = useCallback((count) => {
+    const reached = Math.floor(count / 5);
+    if (reached <= milestoneRef.current) return;
+
+    const updates = [];
+    for (let step = milestoneRef.current + 1; step <= reached; step += 1) {
+      updates.push(`Fetched ${step * 5} records`);
+    }
+    milestoneRef.current = reached;
+    setProgressLogs((prev) => [...prev.slice(-7), ...updates]);
+  }, []);
+
+  const getDownloadFileName = useCallback(() => {
+    const fallback = "scholar_profile_articles";
+    if (!scholarName) return `${fallback}.xlsx`;
+    const trimmed = scholarName.trim().toLowerCase();
+    if (!trimmed) return `${fallback}.xlsx`;
+    const safe = trimmed
+      .replace(/[^a-z0-9\s-]/g, "")
+      .replace(/\s+/g, "-")
+      .replace(/-+/g, "-")
+      .replace(/^-|-$/g, "");
+    return `${safe || fallback}-articles.xlsx`;
+  }, [scholarName]);
+
+  const handleScrape = useCallback(
+    async (event) => {
+      event.preventDefault();
+      const normalizedUrl = profileUrl.trim();
+      if (!normalizedUrl) {
+        toast.error(
+          "Drop a Google Scholar profile URL to get started.",
+          baseToastConfig
+        );
+        return;
+      }
+
+      setProgressLogs(["Spinning up secure session…"]);
+      setIsLoading(true);
+      setDownloadReady(false);
+      setScholarName("");
+      setArticles([]);
+      milestoneRef.current = 0;
+
+      try {
+        let aggregated = [];
+        let start = 0;
+
+        for (let page = 0; page < maxPages; page += 1) {
+          pushLog(`Requesting page ${page + 1}/${maxPages}`);
+          const response = await fetch(`${API_URL}/api/scrape/page`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ profileUrl: normalizedUrl, start }),
+          });
+
+          if (!response.ok) {
+            const errorPayload = await response.json().catch(() => ({}));
+            throw new Error(
+              errorPayload.message || "Unable to fetch profile data right now."
+            );
+          }
+
+          const payload = await response.json();
+          const pageArticles = payload.articles ?? [];
+          aggregated = [...aggregated, ...pageArticles];
+          announceMilestones(aggregated.length);
+          pushLog(`Fetched ${aggregated.length} total so far`);
+          if (payload.profileName) {
+            setScholarName((prev) => prev || payload.profileName);
+          }
+
+          if (!payload.hasMore) break;
+          start = payload.nextStart ?? start + 100;
+
+          if (page < maxPages - 1) {
+            pushLog(`Cooling down ${delaySeconds}s to avoid blocks`);
+            await sleep(Math.max(delaySeconds, 1) * 1000);
+          }
+        }
+
+        setArticles(aggregated);
+        pushLog("Preparing data…");
+        await sleep(700);
+        setDownloadReady(true);
+        toast.success(
+          `Pulled ${aggregated.length} publications.`,
+          baseToastConfig
+        );
+      } catch (error) {
+        toast.error(error.message, baseToastConfig);
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [
+      announceMilestones,
+      delaySeconds,
+      maxPages,
+      profileUrl,
+      pushLog,
+    ]
+  );
+
+  const handleDownload = useCallback(() => {
+    if (!articles.length) {
+      toast.info("Scrape first, download later.", baseToastConfig);
+      return;
+    }
+
+    if (!downloadReady) {
+      toast.info(
+        "Preparing data… hang tight for the download link.",
+        baseToastConfig
+      );
+      return;
+    }
+
+    const formatted = articles.map((article) => ({
+      Title: article.title,
+      Authors: article.authors,
+      "Journal / Source": article.journalSource,
+      "Cited By": article.citedBy,
+      Year: article.year,
+      "Article Link": article.articleLink,
+      "Citations Link": article.citedByLink,
+    }));
+
+    const worksheet = utils.json_to_sheet(formatted);
+    const workbook = utils.book_new();
+    utils.book_append_sheet(workbook, worksheet, "Publications");
+    writeFileXLSX(workbook, getDownloadFileName());
+    toast.success("Workbook ready. Check your downloads.", baseToastConfig);
+  }, [articles, downloadReady, getDownloadFileName]);
+
+  return {
+    state: {
+      profileUrl,
+      maxPages,
+      delaySeconds,
+      articles,
+      isLoading,
+      progressLogs,
+      downloadReady,
+      scholarName,
+      totalCitations,
+      latestYear,
+      hasUrlInput,
+      hasArticles,
+    },
+    setters: {
+      setProfileUrl,
+      setMaxPages,
+      setDelaySeconds,
+    },
+    actions: {
+      handleScrape,
+      handleDownload,
+    },
+  };
+};
+
+export default useScholarScraper;
+
