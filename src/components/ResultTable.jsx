@@ -1,3 +1,4 @@
+import { useState, useEffect, useRef, useMemo } from 'react'
 import { motion as Motion, AnimatePresence } from 'framer-motion'
 import { ExternalLink } from 'lucide-react'
 
@@ -24,6 +25,34 @@ const normalizeScholarLink = (rawLink) => {
 }
 
 const ResultTable = ({ articles }) => {
+  const [visibleCount, setVisibleCount] = useState(50)
+  const scrollContainerRef = useRef(null)
+  const ITEMS_PER_LOAD = 50
+
+  useEffect(() => {
+    setVisibleCount(50)
+  }, [articles.length])
+
+  const visibleArticles = useMemo(
+    () => articles.slice(0, visibleCount),
+    [articles, visibleCount]
+  )
+
+  useEffect(() => {
+    const container = scrollContainerRef.current
+    if (!container) return
+
+    const handleScroll = () => {
+      const { scrollTop, scrollHeight, clientHeight } = container
+      if (scrollHeight - scrollTop - clientHeight < 100 && visibleCount < articles.length) {
+        setVisibleCount((prev) => Math.min(prev + ITEMS_PER_LOAD, articles.length))
+      }
+    }
+
+    container.addEventListener('scroll', handleScroll)
+    return () => container.removeEventListener('scroll', handleScroll)
+  }, [visibleCount, articles.length])
+
   if (!articles.length) {
     return (
       <div className="rounded-3xl border border-dashed border-white/20 bg-white/5 p-10 text-center text-white/60">
@@ -44,12 +73,15 @@ const ResultTable = ({ articles }) => {
           <h2 className="text-2xl font-semibold text-white">Live publications board</h2>
         </div>
         <p className="text-sm text-white/60">
-          Showing {articles.length} row{articles.length === 1 ? '' : 's'} (scroll to explore all)
+          Showing {visibleCount} of {articles.length} row{articles.length === 1 ? '' : 's'} (scroll to explore all)
         </p>
       </div>
-      <div className="mt-6 max-h-[520px] overflow-auto rounded-2xl border border-white/10">
+      <div
+        ref={scrollContainerRef}
+        className="mt-6 max-h-[520px] overflow-auto rounded-2xl border border-white/10"
+      >
         <table className="min-w-[720px] table-auto border-collapse text-left text-sm">
-          <thead className="bg-white/10 text-white/70">
+          <thead className="sticky top-0 z-10 bg-white/10 text-white/70 backdrop-blur-sm">
             <tr>
               <th className="px-4 py-3 font-medium">Title</th>
               <th className="px-4 py-3 font-medium">Authors</th>
@@ -60,7 +92,7 @@ const ResultTable = ({ articles }) => {
           </thead>
           <tbody>
             <AnimatePresence initial={false}>
-              {articles.map((article) => (
+              {visibleArticles.map((article) => (
                 <Motion.tr
                   key={article.articleLink || `${article.title}-${article.year}`}
                   initial={{ opacity: 0, y: 10 }}
@@ -80,7 +112,7 @@ const ResultTable = ({ articles }) => {
                           href={normalizeScholarLink(article.articleLink)}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-1 text-xs text-accent-sky hover:text-white"
+                          className="inline-flex items-center gap-1 text-xs text-accent-sky hover:text-white transition-colors cursor-pointer"
                         >
                           Article <ExternalLink className="h-3 w-3" />
                         </a>
@@ -90,7 +122,7 @@ const ResultTable = ({ articles }) => {
                           href={normalizeScholarLink(article.citedByLink)}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-1 text-xs text-accent-rose hover:text-white"
+                          className="inline-flex items-center gap-1 text-xs text-accent-rose hover:text-white transition-colors cursor-pointer"
                         >
                           Citations <ExternalLink className="h-3 w-3" />
                         </a>

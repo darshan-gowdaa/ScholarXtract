@@ -8,7 +8,7 @@ const Hero = () => (
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4 }}
     >
-      Google Scholar • XLSX ready • Anti-blocking aware
+     Scholar To Excel • Zero Manual Copy-Paste • Anti-blocking aware
     </Motion.p>
     <Motion.h1
       className="mt-6 text-4xl font-semibold leading-tight text-white sm:text-5xl lg:text-6xl"
@@ -16,9 +16,9 @@ const Hero = () => (
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.1, duration: 0.5 }}
     >
-      Paste a Scholar profile.{' '}
+      Pull titles, authors, years & citations—automatically.{' '}
       <span className="text-transparent bg-gradient-to-r from-accent-rose via-accent-sky to-accent-sun bg-clip-text">
-        Ship decision-ready sheets
+        ScholarXtract
       </span>
     </Motion.h1>
     <Motion.p
@@ -27,8 +27,8 @@ const Hero = () => (
       animate={{ opacity: 1 }}
       transition={{ delay: 0.2 }}
     >
-      Easy to use!.
-      Click on the "Use example" button to try it out.
+      Paste a Google Scholar profile — export a polished XLSX.
+      Extract author's publications and links in one click. No copy-paste, no fuss.
     </Motion.p>
   </section>
 )

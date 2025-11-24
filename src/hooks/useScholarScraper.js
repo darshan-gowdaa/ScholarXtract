@@ -1,8 +1,13 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "react-toastify";
 import { utils, writeFileXLSX } from "xlsx";
 
-import { API_URL, baseToastConfig, sleep } from "../constants/appConstants.js";
+import {
+  API_URL,
+  SCRAPE_MODES,
+  baseToastConfig,
+  sleep,
+} from "../constants/appConstants.js";
 
 const useScholarScraper = () => {
   const [profileUrl, setProfileUrl] = useState("");
@@ -13,6 +18,7 @@ const useScholarScraper = () => {
   const [progressLogs, setProgressLogs] = useState([]);
   const [downloadReady, setDownloadReady] = useState(false);
   const [scholarName, setScholarName] = useState("");
+  const [scrapeMode, setScrapeMode] = useState("slow");
 
   const milestoneRef = useRef(0);
 
@@ -31,6 +37,17 @@ const useScholarScraper = () => {
       .filter((value) => Number.isFinite(value));
     return years.length ? Math.max(...years) : "—";
   }, [articles]);
+
+  useEffect(() => {
+    const modeDelay = SCRAPE_MODES[scrapeMode]?.delaySeconds ?? 10;
+    setDelaySeconds(modeDelay);
+  }, [scrapeMode]);
+
+  useEffect(() => {
+    if (!hasUrlInput) {
+      setDownloadReady(false);
+    }
+  }, [hasUrlInput]);
 
   const pushLog = useCallback((message) => {
     setProgressLogs((prev) => [...prev.slice(-7), message]);
@@ -66,10 +83,9 @@ const useScholarScraper = () => {
       event.preventDefault();
       const normalizedUrl = profileUrl.trim();
       if (!normalizedUrl) {
-        toast.error(
-          "Drop a Google Scholar profile URL to get started.",
-          baseToastConfig
-        );
+        toast.error("Drop a Google Scholar profile URL to get started.", {
+          ...baseToastConfig,
+        });
         return;
       }
 
@@ -121,12 +137,11 @@ const useScholarScraper = () => {
         pushLog("Preparing data…");
         await sleep(700);
         setDownloadReady(true);
-        toast.success(
-          `Pulled ${aggregated.length} publications.`,
-          baseToastConfig
-        );
+        toast.success(`Pulled ${aggregated.length} publications.`, {
+          ...baseToastConfig,
+        });
       } catch (error) {
-        toast.error(error.message, baseToastConfig);
+        toast.error(error.message, { ...baseToastConfig });
       } finally {
         setIsLoading(false);
       }
@@ -142,15 +157,14 @@ const useScholarScraper = () => {
 
   const handleDownload = useCallback(() => {
     if (!articles.length) {
-      toast.info("Scrape first, download later.", baseToastConfig);
+      toast.info("Scrape first, download later.", { ...baseToastConfig });
       return;
     }
 
     if (!downloadReady) {
-      toast.info(
-        "Preparing data… hang tight for the download link.",
-        baseToastConfig
-      );
+      toast.info("Preparing data… hang tight for the download link.", {
+        ...baseToastConfig,
+      });
       return;
     }
 
@@ -168,7 +182,10 @@ const useScholarScraper = () => {
     const workbook = utils.book_new();
     utils.book_append_sheet(workbook, worksheet, "Publications");
     writeFileXLSX(workbook, getDownloadFileName());
-    toast.success("Workbook ready. Check your downloads.", baseToastConfig);
+    setDownloadReady(false);
+    toast.success("Workbook ready. Check your downloads.", {
+      ...baseToastConfig,
+    });
   }, [articles, downloadReady, getDownloadFileName]);
 
   return {
@@ -185,11 +202,13 @@ const useScholarScraper = () => {
       latestYear,
       hasUrlInput,
       hasArticles,
+      scrapeMode,
     },
     setters: {
       setProfileUrl,
       setMaxPages,
       setDelaySeconds,
+      setScrapeMode,
     },
     actions: {
       handleScrape,

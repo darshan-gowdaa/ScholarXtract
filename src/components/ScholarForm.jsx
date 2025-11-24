@@ -1,35 +1,49 @@
+import { useEffect, useState } from "react";
 import { motion as Motion } from "framer-motion";
-import { Loader2, Download, Sparkles } from "lucide-react";
-
-const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+import {
+  Download,
+  Database,
+  ShieldCheck,
+  GaugeCircle,
+  Zap,
+  FileText,
+  ExternalLink,
+} from "lucide-react";
+import { SCRAPE_MODES } from "../constants/appConstants.js";
 
 const ScholarForm = ({
   profileUrl,
-  maxPages,
-  delaySeconds,
+  scrapeMode,
   isLoading,
   downloadReady,
-  hasArticles,
   hasUrlInput,
   exampleUrl,
   onSubmit,
   onDownload,
   onSetProfileUrl,
-  onSetMaxPages,
-  onSetDelaySeconds,
+  onSetScrapeMode,
   openScholarSearch,
 }) => {
-  const handlePagesChange = (event) => {
-    const parsed = Number(event.target.value);
-    if (!Number.isFinite(parsed)) return;
-    onSetMaxPages(clamp(parsed, 1, 20));
+  const [showDownloadFlash, setShowDownloadFlash] = useState(false);
+
+  useEffect(() => {
+    if (!downloadReady) {
+      setShowDownloadFlash(false);
+      return undefined;
+    }
+
+    setShowDownloadFlash(true);
+    const timer = setTimeout(() => setShowDownloadFlash(false), 5000);
+    return () => clearTimeout(timer);
+  }, [downloadReady]);
+
+  const ModeIcons = {
+    slow: ShieldCheck,
+    medium: GaugeCircle,
+    fast: Zap,
   };
 
-  const handleDelayChange = (event) => {
-    const parsed = Number(event.target.value);
-    if (!Number.isFinite(parsed)) return;
-    onSetDelaySeconds(clamp(parsed, 5, 30));
-  };
+  const activeMode = SCRAPE_MODES[scrapeMode] ?? SCRAPE_MODES.medium;
 
   const handleUrlKeyDown = (event) => {
     if (event.key !== "Enter" || !hasUrlInput) return;
@@ -64,28 +78,45 @@ const ScholarForm = ({
                 <button
                   type="button"
                   onClick={() => onSetProfileUrl(exampleUrl)}
-                  className="rounded-2xl border border-white/30 bg-white/10 px-5 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-white/80 shadow-lg backdrop-blur transition hover:border-white/60 focus-visible:outline-none focus-visible:ring-0"
+                  className="flex items-center gap-2 rounded-2xl border border-white/30 bg-white/10 px-5 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-white/80 shadow-lg backdrop-blur transition hover:border-white/60 focus-visible:outline-none focus-visible:ring-0"
                 >
+                  <FileText className="h-3.5 w-3.5" />
                   Use example
                 </button>
                 <button
                   type="button"
                   onClick={openScholarSearch}
-                  className="rounded-2xl border border-white/30 bg-white/10 px-5 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-white/80 shadow-lg backdrop-blur transition hover:border-white/60 focus-visible:outline-none focus-visible:ring-0"
+                  className="flex items-center gap-2 rounded-2xl border border-white/30 bg-white/10 px-5 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-white/80 shadow-lg backdrop-blur transition hover:border-white/60 focus-visible:outline-none focus-visible:ring-0"
                 >
-                  Open Google Scholar
+                  <ExternalLink className="h-3.5 w-3.5" />
+                  Open Scholar Search
                 </button>
               </div>
             </div>
           ) : (
-            <button
-              type="submit"
-              disabled={isLoading}
-              className="absolute top-1/2 right-3 flex -translate-y-1/2 items-center gap-2 rounded-full bg-white/90 px-4 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-ink shadow-lg transition hover:bg-white focus-visible:outline-none focus-visible:ring-0 disabled:cursor-not-allowed disabled:opacity-70"
-            >
-              <Sparkles className="h-3.5 w-3.5" />
-              Fetch citations
-            </button>
+            <div className="absolute top-1/2 right-3 flex -translate-y-1/2 items-center gap-2">
+              {downloadReady && (
+                <button
+                  type="button"
+                  onClick={onDownload}
+                  disabled={isLoading}
+                  className={`flex items-center gap-2 rounded-full border border-emerald-300/60 bg-emerald-500/90 px-4 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-ink shadow-lg transition hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-0 disabled:cursor-not-allowed disabled:opacity-70 ${
+                    showDownloadFlash ? "download-flash" : ""
+                  }`}
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  Download XLSX
+                </button>
+              )}
+              <button
+                type="submit"
+                disabled={isLoading}
+                className="flex items-center gap-2 rounded-full bg-white/90 px-4 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-ink shadow-lg transition hover:bg-white focus-visible:outline-none focus-visible:ring-0 disabled:cursor-not-allowed disabled:opacity-70"
+              >
+                <Database className="h-3.5 w-3.5" />
+                Fetch Data
+              </button>
+            </div>
           )}
         </div>
       </div>
@@ -94,74 +125,51 @@ const ScholarForm = ({
         <span className="font-mono text-white/80">{exampleUrl}</span>
       </p>
 
-      <div className="mt-6 grid gap-4 md:grid-cols-3">
+      <div className="mt-6">
         <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
           <p className="text-xs uppercase tracking-[0.2em] text-white/60">
-            Max pages
+            Speed modes
           </p>
-          <input
-            type="number"
-            min={1}
-            max={20}
-            value={maxPages}
-            onChange={handlePagesChange}
-            className="mt-2 w-full rounded-2xl border border-white/10 bg-black/20 px-3 py-2 text-white focus:border-white/40 focus:outline-none"
-          />
-          <p className="mt-1 text-xs text-white/60">
-            Keep it &lt; 20 to avoid throttling
-          </p>
-        </div>
-        <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
-          <p className="text-xs uppercase tracking-[0.2em] text-white/60">
-            Delay (sec)
-          </p>
-          <input
-            type="number"
-            min={5}
-            max={30}
-            value={delaySeconds}
-            onChange={handleDelayChange}
-            className="mt-2 w-full rounded-2xl border border-white/10 bg-black/20 px-3 py-2 text-white focus:border-white/40 focus:outline-none"
-          />
-          <p className="mt-1 text-xs text-white/60">
-            Adds +5s cushion automatically
-          </p>
-        </div>
-        <div className="flex flex-col justify-end gap-3 rounded-2xl border border-white/10 bg-gradient-to-br from-accent-rose/20 via-transparent to-accent-sun/20 p-4">
-          <p className="text-xs uppercase tracking-[0.2em] text-white/70">
-            Actions
-          </p>
-          <button
-            type="submit"
-            disabled={isLoading}
-            className="flex items-center justify-center gap-2 rounded-2xl bg-white/90 px-4 py-3 text-base font-semibold text-ink transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-70"
-          >
-            {isLoading ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" /> Scraping…
-              </>
-            ) : (
-              <>
-                <Sparkles className="h-4 w-4" /> Fetch publications
-              </>
-            )}
-          </button>
-          <div className="space-y-2">
-            <button
-              type="button"
-              onClick={onDownload}
-              disabled={isLoading || !hasArticles || !downloadReady}
-              className="flex items-center justify-center gap-2 rounded-2xl border border-white/30 px-4 py-3 text-base font-semibold text-white transition hover:border-white disabled:cursor-not-allowed disabled:border-white/10 disabled:bg-white/5 disabled:text-white/50"
-            >
-              <Download className="h-4 w-4" />
-              {downloadReady ? "Download XLSX" : "Preparing data…"}
-            </button>
-            {!downloadReady && (
-              <p className="text-xs text-white/60">
-                Download unlocks after the prep step.
-              </p>
-            )}
+          <div className="mt-4 grid gap-3 md:grid-cols-3">
+            {Object.entries(SCRAPE_MODES).map(([key, config]) => {
+              const Icon = ModeIcons[key];
+              const isActive = scrapeMode === key;
+              const accent =
+                key === "slow"
+                  ? "text-emerald-300 border-emerald-300/50"
+                  : key === "medium"
+                  ? "text-sky-300 border-sky-300/40"
+                  : "text-rose-300 border-rose-400/40";
+              return (
+                <label
+                  key={key}
+                  className={`group relative flex cursor-pointer flex-col gap-2 rounded-2xl border bg-black/20 p-3 transition hover:border-white/40 ${
+                    isActive ? "border-white/60 bg-white/10" : "border-white/10"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="scrape-mode"
+                    value={key}
+                    checked={isActive}
+                    onChange={() => onSetScrapeMode(key)}
+                    className="sr-only"
+                  />
+                  <div className={`flex items-center gap-2 ${accent}`}>
+                    {Icon && <Icon className="h-4 w-4" strokeWidth={1.75} />}
+                    <span className="text-sm font-semibold uppercase tracking-[0.2em]">
+                      {config.label}
+                    </span>
+                  </div>
+                  <p className="text-sm text-white/70">{config.subtitle}</p>
+                  <p className="text-xs text-white/50">
+                    {config.delaySeconds}s pause between page calls
+                  </p>
+                </label>
+              );
+            })}
           </div>
+          <p className="mt-3 text-sm text-white/60">{activeMode.helper}</p>
         </div>
       </div>
     </Motion.form>
@@ -169,4 +177,3 @@ const ScholarForm = ({
 };
 
 export default ScholarForm;
-

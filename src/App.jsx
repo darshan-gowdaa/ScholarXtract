@@ -1,4 +1,5 @@
-import { ToastContainer } from "react-toastify";
+import { useEffect, useRef } from "react";
+import { ToastContainer, Slide } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import Hero from "./components/Hero.jsx";
 import ResultTable from "./components/ResultTable.jsx";
@@ -14,11 +15,10 @@ import useQuoteTicker from "./hooks/useQuoteTicker.js";
 import useScholarScraper from "./hooks/useScholarScraper.js";
 
 function App() {
+  const statsPanelRef = useRef(null);
   const {
     state: {
       profileUrl,
-      maxPages,
-      delaySeconds,
       articles,
       isLoading,
       progressLogs,
@@ -27,9 +27,9 @@ function App() {
       totalCitations,
       latestYear,
       hasUrlInput,
-      hasArticles,
+      scrapeMode,
     },
-    setters: { setProfileUrl, setMaxPages, setDelaySeconds },
+    setters: { setProfileUrl, setScrapeMode },
     actions: { handleScrape, handleDownload },
   } = useScholarScraper();
 
@@ -38,6 +38,17 @@ function App() {
     window.open("https://scholar.google.com", "_blank", "noopener,noreferrer");
   };
 
+  useEffect(() => {
+    if (downloadReady && statsPanelRef.current) {
+      setTimeout(() => {
+        statsPanelRef.current?.scrollIntoView({
+          behavior: "smooth",
+          block: "start",
+        });
+      }, 100);
+    }
+  }, [downloadReady]);
+
   return (
     <div className="min-h-screen bg-ink bg-hero-gradient text-white">
       <main className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-4 pb-16 pt-12 sm:pt-16">
@@ -45,26 +56,26 @@ function App() {
 
         <ScholarForm
           profileUrl={profileUrl}
-          maxPages={maxPages}
-          delaySeconds={delaySeconds}
+          scrapeMode={scrapeMode}
           isLoading={isLoading}
           downloadReady={downloadReady}
-          hasArticles={hasArticles}
           hasUrlInput={hasUrlInput}
           exampleUrl={EXAMPLE_URL}
           onSubmit={handleScrape}
           onDownload={handleDownload}
           onSetProfileUrl={setProfileUrl}
-          onSetMaxPages={setMaxPages}
-          onSetDelaySeconds={setDelaySeconds}
+          onSetScrapeMode={setScrapeMode}
           openScholarSearch={openScholarSearch}
         />
 
         <StatsPanel
+          ref={statsPanelRef}
           articlesLength={articles.length}
           totalCitations={totalCitations}
           latestYear={latestYear}
           scholarName={scholarName}
+          downloadReady={downloadReady}
+          onDownload={handleDownload}
         />
 
         <ResultTable articles={articles} />
@@ -77,14 +88,21 @@ function App() {
       <ToastContainer
         position={baseToastConfig.position}
         autoClose={baseToastConfig.autoClose}
+        transition={Slide}
         newestOnTop
         closeOnClick
         pauseOnHover={false}
         pauseOnFocusLoss={false}
         draggable={false}
-        toastClassName={() => "ios-toast"}
-        bodyClassName={() => "ios-toast-body"}
-        progressClassName={() => "ios-toast-progress"}
+        toastClassName={({ defaultClassName }) =>
+          `${defaultClassName} ios-toast`
+        }
+        bodyClassName={({ defaultClassName }) =>
+          `${defaultClassName} ios-toast-body`
+        }
+        progressClassName={({ defaultClassName }) =>
+          `${defaultClassName} ios-toast-progress`
+        }
       />
     </div>
   );
