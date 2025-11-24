@@ -1,6 +1,4 @@
-// src/constants/appConstants.js
 export const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5050";
-
 
 export const EXAMPLE_URLS = [
   { name: "Dr Kavitha R", url: "https://scholar.google.com/citations?hl=en&user=5P0mpygAAAAJ" },
@@ -12,12 +10,10 @@ export const EXAMPLE_URLS = [
   { name: "Dr Rajesh Kanna R", url: "https://scholar.google.com/citations?hl=en&user=HKK_hlsAAAAJ" },
 ];
 
-
 export const EXAMPLE_URL = EXAMPLE_URLS.length > 0 ? EXAMPLE_URLS[0].url : "";
 
 export const getRandomExampleUrl = () =>
   EXAMPLE_URLS[Math.floor(Math.random() * EXAMPLE_URLS.length)];
-
 
 export const QUOTES = [
   { author: "Carl Friedrich Gauss", text: "Mathematics is the queen of the sciences." },
@@ -25,8 +21,6 @@ export const QUOTES = [
   { author: "Katherine Johnson", text: "Math. It’s just there... You’re either right or wrong." },
   { author: "Bertrand Russell", text: "Mathematics rightly viewed possesses not only truth, but supreme beauty." },
   { author: "Ada Lovelace", text: "The more I study, the more insatiable do I feel my genius for it to be." },
-
-  // Additional quotes
   { author: "Isaac Newton", text: "If I have seen further it is by standing on the shoulders of Giants." },
   { author: "Alan Turing", text: "We can only see a short distance ahead, but we can see plenty there that needs to be done." },
   { author: "Edsger W. Dijkstra", text: "Simplicity is prerequisite for reliability." },
@@ -46,6 +40,7 @@ export const baseToastConfig = {
 
 export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+export const SCRAPE_MODES = {
   slow: {
     label: "Slow mode",
     subtitle: "Safest flow, keeps IPs warm on heavy use.",
@@ -65,4 +60,3 @@ export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
     delaySeconds: 5,
   },
 };
-
