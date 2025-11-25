@@ -1,3 +1,4 @@
+// src/hooks/useQuoteTicker.js
 import { useEffect, useState } from "react";
 
 const useQuoteTicker = (isActive, totalQuotes, interval = 4000) => {
@@ -19,4 +20,3 @@ const useQuoteTicker = (isActive, totalQuotes, interval = 4000) => {
 };
 
 export default useQuoteTicker;
-

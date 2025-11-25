@@ -1,3 +1,4 @@
+// server/scrapeHelpers.js
 import axios from "axios";
 import * as cheerio from "cheerio";
 
@@ -39,7 +40,6 @@ export const getRandomHeaders = (referer = "https://scholar.google.com/") => ({
   "Sec-Ch-Ua-Platform": '"Windows"',
 });
 
-// simple per-host timing to avoid hammering targets
 const requestTimings = {};
 const getRequestKey = (profileUrl) => {
   try {
@@ -54,7 +54,7 @@ export const enforceRequestSpacing = async (profileUrl) => {
   const key = getRequestKey(profileUrl);
   const lastRequestTime = requestTimings[key] || 0;
   const timeSinceLastRequest = Date.now() - lastRequestTime;
-  const minSpacingMs = 2000; // 2s
+  const minSpacingMs = 2000;
   if (timeSinceLastRequest < minSpacingMs) {
     await delay(minSpacingMs - timeSinceLastRequest);
   }
@@ -111,7 +111,6 @@ export const parseArticles = ($) => {
 };
 
 export const fetchWithScraperAPI = async (pageUrl, retries = 3) => {
-  // Prefer `SCRAPER_API_KEY` for scraperapi.com, fall back to older env var if present
   const key = process.env.SCRAPER_API_KEY || process.env.WEB_SCRAPING_API_KEY;
   if (!key) {
     const err = new Error(
@@ -121,13 +120,11 @@ export const fetchWithScraperAPI = async (pageUrl, retries = 3) => {
     throw err;
   }
 
-  // ScraperAPI endpoint (scraperapi.com)
   const endpoint = "https://api.scraperapi.com";
 
   const payload = {
     api_key: key,
     url: pageUrl,
-    // keep the response minimal; additional options can be added later
   };
 
   for (let attempt = 0; attempt < retries; attempt += 1) {
@@ -142,7 +139,6 @@ export const fetchWithScraperAPI = async (pageUrl, retries = 3) => {
         return response;
       }
 
-      // Retry on rate limit / service unavailable
       if (
         (response.status === 429 || response.status === 503) &&
         attempt < retries - 1
@@ -171,7 +167,6 @@ export const fetchWithScraperAPI = async (pageUrl, retries = 3) => {
       e.proxyBody = body;
       throw e;
     } catch (err) {
-      // Retry on transient proxy errors
       if (
         err.code === "PROXY_ERROR" &&
         (err.statusCode === 429 || err.statusCode === 503) &&

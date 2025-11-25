@@ -1,4 +1,4 @@
-// API URL: env var > localhost detection > relative URL for production
+// src/constants/appConstants.js
 export const API_URL =
   import.meta.env.VITE_API_URL ||
   (typeof window !== "undefined" && window.location.hostname === "localhost"
@@ -109,7 +109,6 @@ export const baseToastConfig = {
 
 export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-// Scrape mode configs
 export const SCRAPE_MODES = {
   slow: {
     label: "Slow mode",

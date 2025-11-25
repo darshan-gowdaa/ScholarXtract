@@ -1,7 +1,8 @@
-import { Loader2 } from "lucide-react";
+// src/components/LoadingPanel.jsx
+import { Loader2, X } from "lucide-react";
 import { motion as Motion } from "framer-motion";
 
-const LoadingPanel = ({ quote, progressLogs = [] }) => (
+const LoadingPanel = ({ quote, progressLogs = [], onCancel }) => (
   <Motion.div
     initial={{ opacity: 0 }}
     animate={{ opacity: 1 }}
@@ -9,37 +10,83 @@ const LoadingPanel = ({ quote, progressLogs = [] }) => (
     className="fixed inset-0 z-30 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
   >
     <div className="flex w-full max-w-2xl flex-col gap-3 sm:gap-4 rounded-2xl sm:rounded-4xl border border-white/15 bg-white/10 p-4 sm:p-8 text-center shadow-glass">
+      {onCancel && (
+        <Motion.button
+          whileHover={{ scale: 1.1, rotate: 90 }}
+          whileTap={{ scale: 0.9 }}
+          transition={{ type: "spring", stiffness: 300, damping: 20 }}
+          onClick={onCancel}
+          className="absolute top-4 right-4 flex h-8 w-8 sm:h-10 sm:w-10 items-center justify-center rounded-full border border-red-500/50 bg-red-500/20 hover:bg-red-500/30 transition-colors"
+          aria-label="Cancel scraping"
+        >
+          <X className="h-4 w-4 sm:h-5 sm:w-5 text-red-400" />
+        </Motion.button>
+      )}
+
       <div className="mx-auto flex h-12 sm:h-14 w-12 sm:w-14 items-center justify-center rounded-2xl border border-white/20 bg-white/10">
         <Loader2 className="h-5 sm:h-6 w-5 sm:w-6 animate-spin text-white" />
       </div>
+
       <p className="text-base sm:text-lg font-semibold text-white">
         Scraping in progress…
       </p>
+
       <p className="text-xs sm:text-sm text-white/70">
         Rotating user agents, pacing requests, accumulate live.
       </p>
+
       {progressLogs.length > 0 && (
-        <div className="rounded-2xl border border-white/10 bg-black/25 p-3 sm:p-4 text-left text-xs sm:text-sm text-white/80 max-h-48 overflow-y-auto">
+        <Motion.div
+          initial={{ height: 0, opacity: 0 }}
+          animate={{ height: "auto", opacity: 1 }}
+          transition={{ duration: 0.3 }}
+          className="rounded-2xl border border-white/10 bg-black/25 p-3 sm:p-4 text-left text-xs sm:text-sm text-white/80 max-h-48 overflow-y-auto scrollbar-thin"
+        >
           <p className="mb-2 text-xs uppercase tracking-[0.4em] text-white/50">
             Live feed
           </p>
           <ul className="space-y-1">
             {progressLogs.map((entry, index) => (
-              <li key={`${entry}-${index}`} className="flex items-start gap-2">
-                <span className="h-1.5 w-1.5 rounded-full bg-white/50 flex-shrink-0 mt-0.5" />
-                <span className="break-words">{entry}</span>
-              </li>
+              <Motion.li
+                key={`${entry}-${index}`}
+                initial={{ opacity: 0, x: -10 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: index * 0.05 }}
+                className="flex items-start gap-2"
+              >
+                <span className="h-1.5 w-1.5 rounded-full bg-green-400/70 shrink-0 mt-0.5 animate-pulse" />
+                <span className="wrap-break-word">{entry}</span>
+              </Motion.li>
             ))}
           </ul>
-        </div>
+        </Motion.div>
       )}
+
       {quote && (
-        <blockquote className="rounded-2xl border border-white/10 bg-black/20 p-3 sm:p-4 text-xs sm:text-sm text-white/80">
-          “{quote.text}”
-          <span className="mt-2 block text-xs text-white/60">
+        <Motion.blockquote
+          initial={{ scale: 0.95, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ delay: 0.2 }}
+          className="rounded-2xl border border-white/10 bg-black/20 p-3 sm:p-4 text-xs sm:text-sm text-white/80"
+        >
+          <p className="italic">"{quote.text}"</p>
+          <span className="mt-2 block text-xs text-white/60 italic">
             — {quote.author}
           </span>
-        </blockquote>
+        </Motion.blockquote>
+      )}
+
+      {onCancel && (
+        <Motion.button
+          whileHover={{ scale: 1.05 }}
+          whileTap={{ scale: 0.95 }}
+          transition={{ type: "spring", stiffness: 400, damping: 17 }}
+          onClick={onCancel}
+          className="mt-2 px-4 py-2 rounded-xl border border-red-500/30 bg-red-500/10 hover:bg-red-500/20 text-red-300 text-sm font-medium transition-colors flex items-center justify-center gap-2"
+        >
+          <X className="h-4 w-4" />
+          Cancel Operation
+        </Motion.button>
       )}
     </div>
   </Motion.div>

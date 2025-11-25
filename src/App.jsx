@@ -1,3 +1,4 @@
+// src/App.jsx
 import { useEffect, useRef } from "react";
 import { ToastContainer, Slide } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
@@ -51,7 +52,7 @@ function App() {
 
   return (
     <div className="min-h-screen bg-ink bg-hero-gradient text-white">
-      <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 sm:gap-10 px-3 sm:px-4 pb-12 sm:pb-16 pt-8 sm:pt-12 md:pt-16">
+      <main className="mx-auto flex w-full max-w-6xl flex-col gap-4 sm:gap-8 px-3 sm:px-4 pb-12 sm:pb-16 pt-6 sm:pt-10 md:pt-12">
         <Hero />
 
         <ScholarForm

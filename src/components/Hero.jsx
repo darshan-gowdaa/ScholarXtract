@@ -1,36 +1,174 @@
+// src/components/Hero.jsx
 import { motion as Motion } from "framer-motion";
+import { Github, ArrowUpRight } from "lucide-react";
 
-const Hero = () => (
-  <section className="text-center">
-    <Motion.p
-      className="mx-auto inline-flex flex-wrap items-center justify-center gap-1 sm:gap-2 rounded-full border border-white/15 bg-white/5 px-3 sm:px-4 py-1 text-xs uppercase tracking-[0.2em] text-white/70"
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4 }}
-    >
-      Scholar To Excel • Zero Manual Copy-Paste • Stealth scraping
-    </Motion.p>
-    <Motion.h1
-      className="mt-4 sm:mt-6 text-2xl sm:text-3xl md:text-4xl lg:text-5xl xl:text-6xl font-semibold leading-tight text-white"
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: 0.1, duration: 0.5 }}
-    >
-      Pull titles, authors, years & citations—automatically.{" "}
-      <span className="text-transparent bg-gradient-to-r from-accent-rose via-accent-sky to-accent-sun bg-clip-text">
-        ScholarXtract
-      </span>
-    </Motion.h1>
-    <Motion.p
-      className="mx-auto mt-3 sm:mt-4 max-w-3xl text-base sm:text-lg text-white/70 px-2"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ delay: 0.2 }}
-    >
-      Paste a Google Scholar profile — export a polished XLSX. Extract author's
-      publications and links in one click. No copy-paste, no fuss.
-    </Motion.p>
-  </section>
-);
+const Hero = () => {
+  const features = [
+    "Scholar To Excel",
+    "Zero Manual Copy-Paste",
+    "Stealth scraping",
+  ];
+
+  const containerVariants = {
+    hidden: { opacity: 0 },
+    visible: {
+      opacity: 1,
+      transition: {
+        staggerChildren: 0.08,
+        delayChildren: 0.15,
+      },
+    },
+  };
+
+  const featureVariants = {
+    hidden: { opacity: 0, scale: 0.9 },
+    visible: {
+      opacity: 1,
+      scale: 1,
+      transition: {
+        duration: 0.5,
+        ease: "easeOut",
+      },
+    },
+  };
+
+  const badgeHover = {
+    backgroundColor: "rgba(255, 255, 255, 0.1)",
+    borderColor: "rgba(255, 255, 255, 0.4)",
+    boxShadow: "0 0 15px rgba(255,255,255,0.1)",
+    transition: { duration: 0.3 }
+  };
+
+  return (
+    <section className="relative text-center px-4 sm:px-6 pt-0 pb-0 overflow-hidden">
+      <Motion.div
+        className="absolute inset-0 -z-10"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 1 }}
+      >
+        <div className="absolute top-1/4 left-1/4 w-64 h-64 bg-accent-rose/20 rounded-full blur-3xl" />
+        <div className="absolute top-1/3 right-1/4 w-72 h-72 bg-accent-sky/20 rounded-full blur-3xl" />
+      </Motion.div>
+
+      <Motion.div
+        className="flex flex-wrap items-center justify-center gap-2 mx-auto max-w-2xl"
+        variants={containerVariants}
+        initial="hidden"
+        animate="visible"
+      >
+        {features.map((feature, index) => (
+          <Motion.span
+            key={index}
+            variants={featureVariants}
+            className="inline-flex items-center rounded-full border border-white/15 bg-white/5 backdrop-blur-sm px-3 py-1.5 text-xs sm:text-sm font-medium tracking-wide text-white/80 transition-colors"
+            whileHover={badgeHover}
+          >
+            {feature}
+          </Motion.span>
+        ))}
+      </Motion.div>
+
+      <Motion.h1
+        className="mt-4 sm:mt-6 text-2xl sm:text-3xl md:text-4xl lg:text-5xl xl:text-6xl font-semibold leading-tight text-white px-2"
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{
+          delay: 0.3,
+          duration: 0.8,
+          ease: "easeOut",
+        }}
+      >
+        Pull titles, authors, years & citations
+        <Motion.span
+          className="block mt-2"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.5, duration: 0.8 }}
+        >
+          automatically with{" "}
+          <Motion.span
+            className="relative inline-block text-transparent bg-linear-to-r from-accent-rose via-accent-sky to-accent-sun bg-clip-text"
+            animate={{
+              backgroundPosition: ["0% 50%", "100% 50%", "0% 50%"],
+            }}
+            transition={{
+              duration: 5,
+              repeat: Infinity,
+              ease: "linear",
+            }}
+            style={{
+              backgroundSize: "200% 200%",
+            }}
+          >
+            ScholarXtract
+            <Motion.span
+              className="absolute -bottom-1 left-0 w-full h-0.5 bg-linear-to-r from-accent-rose via-accent-sky to-accent-sun"
+              initial={{ scaleX: 0 }}
+              animate={{ scaleX: 1 }}
+              transition={{ delay: 0.8, duration: 0.8, ease: "easeInOut" }}
+            />
+          </Motion.span>
+        </Motion.span>
+      </Motion.h1>
+
+      <Motion.div
+        className="mt-6 flex items-center justify-center gap-3"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ delay: 0.6, duration: 0.8 }}
+      >
+        <Motion.a
+          href="https://github.com/darshan-gowdaa"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-white/5 backdrop-blur-sm text-white/80"
+          whileHover={badgeHover}
+        >
+          <Github className="h-5 w-5" />
+        </Motion.a>
+
+        <Motion.a
+          href="https://github.com/darshan-gowdaa"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="group flex items-center gap-2 rounded-full border border-white/15 bg-white/5 backdrop-blur-sm px-5 py-2 text-sm font-medium tracking-wide text-white/80 transition-all"
+          whileHover={badgeHover}
+        >
+          <span>darshan-gowdaa</span>
+          <ArrowUpRight className="h-3.5 w-3.5 text-white/50 transition-colors duration-300 group-hover:text-white" />
+        </Motion.a>
+      </Motion.div>
+
+      {[...Array(20)].map((_, i) => (
+        <Motion.div
+          key={i}
+          className="absolute w-1 h-1 bg-white rounded-full shadow-[0_0_8px_rgba(255,255,255,0.8)]"
+          initial={{
+            x: Math.random() * 100 - 50,
+            y: 0,
+            opacity: 0,
+            scale: Math.random() * 0.5 + 0.5,
+          }}
+          animate={{
+            y: [0, Math.random() * -300 - 100],
+            x: (Math.random() - 0.5) * 100,
+            opacity: [0, 1, 0],
+          }}
+          transition={{
+            duration: Math.random() * 2 + 1.5,
+            repeat: Infinity,
+            delay: Math.random() * 2,
+            ease: "easeOut",
+          }}
+          style={{
+            left: `${Math.random() * 100}%`,
+            top: `${60 + Math.random() * 40}%`,
+          }}
+        />
+      ))}
+    </section>
+  );
+};
 
 export default Hero;

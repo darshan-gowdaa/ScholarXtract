@@ -1,3 +1,4 @@
+// src/components/ResultTable.jsx
 import { useState, useEffect, useRef, useMemo } from "react";
 import { motion as Motion, AnimatePresence } from "framer-motion";
 import { ExternalLink } from "lucide-react";
@@ -112,7 +113,9 @@ const ResultTable = ({ articles }) => {
                   </span>
                 </div>
                 {article.authors && (
-                  <p className="mt-1 text-xs text-white/60">{article.authors}</p>
+                  <p className="mt-1 text-xs text-white/60">
+                    {article.authors}
+                  </p>
                 )}
                 <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-white">
                   <span className="rounded-full border border-white/10 px-2 py-1 text-[11px] text-white/80">
@@ -152,9 +155,7 @@ const ResultTable = ({ articles }) => {
             <thead className="sticky top-0 z-10 bg-white/30 text-white/70 backdrop-blur-xl">
               <tr>
                 <th className="px-4 py-3 font-medium w-[40%]">Title</th>
-                <th className="px-4 py-3 font-medium w-[25%]">
-                  Authors
-                </th>
+                <th className="px-4 py-3 font-medium w-[25%]">Authors</th>
                 <th className="px-4 py-3 font-medium text-center w-[10%]">
                   Cited
                 </th>
@@ -183,9 +184,7 @@ const ResultTable = ({ articles }) => {
                       </div>
                     </td>
                     <td className="px-4 py-3 text-white/70">
-                      <div className="line-clamp-2">
-                        {article.authors}
-                      </div>
+                      <div className="line-clamp-2">{article.authors}</div>
                     </td>
                     <td className="px-4 py-3 text-center text-white font-medium">
                       {article.citedBy}

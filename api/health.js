@@ -1,4 +1,4 @@
-// Vercel serverless function for /api/health
+// api/health.js
 import app from '../../server/index.js';
 
 export default async function handler(req, res) {

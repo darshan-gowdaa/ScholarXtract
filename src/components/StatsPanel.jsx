@@ -1,3 +1,4 @@
+// src/components/StatsPanel.jsx
 import { forwardRef, useEffect, useState } from "react";
 import { motion as Motion } from "framer-motion";
 import { Download } from "lucide-react";

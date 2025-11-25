@@ -1,3 +1,4 @@
+// server/index.js
 import dotenv from "dotenv";
 import express from "express";
 import cors from "cors";
@@ -22,14 +23,12 @@ const MAX_PAGES = 20;
 const fetchScholarPage = async (profileUrl, start = 0) => {
   const pageUrl = buildPageUrl(profileUrl, start);
 
-  // Enforce request spacing BEFORE making the request
   await enforceRequestSpacing(profileUrl);
 
   let response;
   let usedProxy = false;
 
   try {
-    // Always use ScraperAPI to avoid blocking issues
     response = await fetchWithScraperAPI(pageUrl);
     usedProxy = true;
     console.log(
@@ -104,10 +103,8 @@ const scrapeScholarProfile = async (profileUrl, maxPages, delayRange) => {
     if (!hasMore) break;
     start = nextStart;
 
-    // Add delays between pages in production
     if (page < maxPages - 1 && delayRange[1] > 0) {
       const isProduction = process.env.VERCEL === "1";
-      // Production: 8-12s, Local: 5-8s
       const baseDelay = isProduction ? 8 : 5;
       const maxDelay = isProduction ? 12 : 8;
       const waitSeconds = baseDelay + Math.random() * (maxDelay - baseDelay);
@@ -127,10 +124,6 @@ const scrapeScholarProfile = async (profileUrl, maxPages, delayRange) => {
 app.use(cors({ origin: process.env.CLIENT_ORIGIN || "*" }));
 app.use(express.json({ limit: "1mb" }));
 
-// CORS middleware already handles OPTIONS requests automatically
-// No need for explicit OPTIONS handler
-
-// Middleware to trace requests (helps debug serverless issues)
 app.use((req, res, next) => {
   console.log(
     `[${new Date().toISOString()}] ${req.method} ${req.originalUrl}`,
@@ -153,7 +146,6 @@ app.post("/api/scrape", async (req, res) => {
   }
 
   const safePages = Math.min(Number(maxPages) || 5, MAX_PAGES);
-  // Unused in new approach (handled by enforceRequestSpacing)
   const delayRange = [0, 0];
 
   try {
@@ -171,7 +163,6 @@ app.post("/api/scrape", async (req, res) => {
       },
     });
   } catch (error) {
-    // Map error codes to proper HTTP status codes
     let status = 500;
     if (error.code === "CAPTCHA" || error.code === "THROTTLED") {
       status = 429;
@@ -185,7 +176,6 @@ app.post("/api/scrape", async (req, res) => {
 
     let message = error.message;
 
-    // Enhanced error message for production blocking
     if (status === 403 && process.env.VERCEL === "1") {
       if (error.usedProxyAttempt) {
         message =
@@ -230,7 +220,6 @@ app.post("/api/scrape/page", async (req, res) => {
     const page = await fetchScholarPage(profileUrl.trim(), safeStart);
     res.json(page);
   } catch (error) {
-    // Map error codes to proper HTTP status codes
     let status = 500;
     if (error.code === "CAPTCHA" || error.code === "THROTTLED") {
       status = 429;
@@ -244,7 +233,6 @@ app.post("/api/scrape/page", async (req, res) => {
 
     let message = error.message;
 
-    // Enhanced error message for production blocking
     if (status === 403 && process.env.VERCEL === "1") {
       if (error.usedProxyAttempt) {
         message =
@@ -274,7 +262,6 @@ app.post("/api/scrape/page", async (req, res) => {
   }
 });
 
-// Catch-all route for debugging (should be last)
 app.use((req, res) => {
   console.log("Unhandled route:", req.method, req.path, req.url);
   res.status(404).json({
@@ -285,10 +272,8 @@ app.use((req, res) => {
   });
 });
 
-// Export app for serverless platforms (Vercel, etc.)
 export default app;
 
-// Only start server if not in serverless environment
 if (process.env.VERCEL !== "1" && !process.env.LAMBDA_TASK_ROOT) {
   app.listen(PORT, () => {
     console.log(`Scholar extractor API ready on http://localhost:${PORT}`);
