@@ -6,7 +6,7 @@ export const API_URL =
     ? "http://localhost:5050"
     : "");
 
-// A handful of ready URLs keeps onboarding friction low.
+// Christ univeristy faculty links
 export const EXAMPLE_URLS = [
   {
     name: "V Puneeth",
@@ -26,7 +26,7 @@ export const EXAMPLE_URLS = [
   },
   {
     name: "P Varalakshmi",
-    url: "https://scholar.google.ca/citations?hl=vi&user=ANQd-GEAAAAJ",
+    url: "https://scholar.google.com/citations?hl=vi&user=ANQd-GEAAAAJ",
   },
   {
     name: "Dr Rajesh R",
