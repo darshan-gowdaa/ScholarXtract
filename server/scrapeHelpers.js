@@ -110,7 +110,7 @@ export const parseArticles = ($) => {
   return articles;
 };
 
-export const fetchWithScraperAPI = async (pageUrl) => {
+export const fetchWithScraperAPI = async (pageUrl, retries = 3) => {
   const key = process.env.WEB_SCRAPING_API_KEY;
   if (!key) {
     const err = new Error(
@@ -129,10 +129,66 @@ export const fetchWithScraperAPI = async (pageUrl) => {
 
   // webscrapingapi endpoint
   const endpoint = "https://api.webscrapingapi.com/v1";
-  const response = await axios.get(endpoint, {
-    params: payload,
-    timeout: 60000,
-    validateStatus: (s) => s === 200,
-  });
-  return response;
+
+  for (let attempt = 0; attempt < retries; attempt += 1) {
+    try {
+      const response = await axios.get(endpoint, {
+        params: payload,
+        timeout: 60000,
+        validateStatus: () => true, // accept all statuses and handle manually
+      });
+
+      if (response.status >= 200 && response.status < 300) {
+        return response;
+      }
+
+      // Retry on rate limit / service unavailable
+      if ((response.status === 429 || response.status === 503) && attempt < retries - 1) {
+        const waitMs = Math.pow(2, attempt) * 1000 + Math.random() * 500;
+        console.log(`[fetchWithScraperAPI] ${response.status} from proxy, retrying in ${waitMs.toFixed(0)}ms (attempt ${attempt + 1}/${retries})`);
+        await delay(waitMs);
+        continue;
+      }
+
+      const status = response.status;
+      const body = response.data;
+      const msg = body && typeof body === "object" ? JSON.stringify(body) : `HTTP ${status}`;
+      const e = new Error(`WebScrapingAPI error (${status}): ${msg}`);
+      e.code = "PROXY_ERROR";
+      e.statusCode = status;
+      e.proxyBody = body;
+      throw e;
+    } catch (err) {
+      // If it's already a proxy error and retryable, retry
+      if (err.code === "PROXY_ERROR" && (err.statusCode === 429 || err.statusCode === 503) && attempt < retries - 1) {
+        const waitMs = Math.pow(2, attempt) * 1000 + Math.random() * 500;
+        console.log(`[fetchWithScraperAPI] Proxy error, retrying in ${waitMs.toFixed(0)}ms (attempt ${attempt + 1}/${retries}): ${err.message}`);
+        await delay(waitMs);
+        continue;
+      }
+
+      // Network errors: retry a few times
+      if (attempt < retries - 1 && (err.code === "ECONNREFUSED" || err.code === "ETIMEDOUT" || err.code === "ENOTFOUND")) {
+        const waitMs = Math.pow(2, attempt) * 1000 + Math.random() * 500;
+        console.log(`[fetchWithScraperAPI] Network error ${err.code}, retrying in ${waitMs.toFixed(0)}ms`);
+        await delay(waitMs);
+        continue;
+      }
+
+      // Normalize error and throw
+      const status = err?.response?.status;
+      const body = err?.response?.data;
+      const message = body && typeof body === "object" ? JSON.stringify(body) : err.message || "Proxy request failed";
+      const e = new Error(`WebScrapingAPI error (${status || "network error"}): ${message}`);
+      e.code = "PROXY_ERROR";
+      e.statusCode = status || 502;
+      e.proxyBody = body;
+      throw e;
+    }
+  }
+
+  const e = new Error("WebScrapingAPI unavailable after multiple retries");
+  e.code = "PROXY_ERROR";
+  e.statusCode = 503;
+  throw e;
 };
