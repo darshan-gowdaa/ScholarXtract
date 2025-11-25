@@ -99,6 +99,15 @@ const fetchScholarPage = async (profileUrl, start = 0) => {
         : "Unable to reach Google Scholar right now.";
     const err = new Error(message);
     err.code = status || "NETWORK";
+    console.error(
+      "[fetchScholarPage] request failed",
+      JSON.stringify({
+        pageUrl,
+        status,
+        error: error?.message,
+        code: err.code,
+      })
+    );
     throw err;
   }
 
@@ -159,17 +168,15 @@ const scrapeScholarProfile = async (profileUrl, maxPages, delayRange) => {
 app.use(cors({ origin: process.env.CLIENT_ORIGIN || "*" }));
 app.use(express.json({ limit: "1mb" }));
 
-// Handle OPTIONS for all routes (CORS preflight)
-app.options("*", (req, res) => {
-  res.sendStatus(200);
-});
+// CORS middleware already handles OPTIONS requests automatically
+// No need for explicit OPTIONS handler
 
-// Middleware to normalize paths for Vercel serverless
-// In Vercel, /api/* routes to api/index.js, and the path still includes /api/
-// So we need routes with /api/ prefix - they should work as-is
-// But add logging to debug path issues
+// Middleware to trace requests (helps debug serverless issues)
 app.use((req, res, next) => {
-  console.log(`[${req.method}] ${req.path} - Original URL: ${req.url}`);
+  console.log(
+    `[${new Date().toISOString()}] ${req.method} ${req.originalUrl}`,
+    req.body && Object.keys(req.body).length ? JSON.stringify(req.body) : ""
+  );
   next();
 });
 
@@ -206,8 +213,18 @@ app.post("/api/scrape", async (req, res) => {
     });
   } catch (error) {
     const status = error.code === "CAPTCHA" ? 429 : 500;
+    console.error(
+      "[/api/scrape] failed",
+      JSON.stringify({
+        status,
+        code: error?.code,
+        message: error?.message,
+        stack: error?.stack,
+      })
+    );
     res.status(status).json({
       message: error.message || "Unable to complete scraping right now.",
+      code: error.code || "UNKNOWN",
     });
   }
 });
@@ -228,8 +245,18 @@ app.post("/api/scrape/page", async (req, res) => {
     res.json(page);
   } catch (error) {
     const status = error.code === "CAPTCHA" ? 429 : 500;
+    console.error(
+      "[/api/scrape/page] failed",
+      JSON.stringify({
+        status,
+        code: error?.code,
+        message: error?.message,
+        stack: error?.stack,
+      })
+    );
     res.status(status).json({
       message: error.message || "Unable to complete scraping right now.",
+      code: error.code || "UNKNOWN",
     });
   }
 });
