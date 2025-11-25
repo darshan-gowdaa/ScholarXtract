@@ -16,7 +16,7 @@ const StatCard = ({ title, value, accent = 'base' }) => {
   return (
     <Motion.article
       className={clsx(
-        'rounded-3xl border border-white/10 bg-gradient-to-br p-6 shadow-inner-card backdrop-blur-xl',
+        'rounded-2xl sm:rounded-3xl border border-white/10 bg-gradient-to-br p-4 sm:p-6 shadow-inner-card backdrop-blur-xl',
         accentMap[accent] ?? accentMap.base
       )}
       initial={{ opacity: 0, y: 20 }}
@@ -24,8 +24,8 @@ const StatCard = ({ title, value, accent = 'base' }) => {
       viewport={{ once: true }}
       transition={{ duration: 0.4 }}
     >
-      <p className="text-sm uppercase tracking-[0.3em] text-white/50">{title}</p>
-      <p className="mt-4 text-4xl font-semibold text-white">{displayValue}</p>
+      <p className="text-xs sm:text-sm uppercase tracking-[0.3em] text-white/50">{title}</p>
+      <p className="mt-2 sm:mt-4 text-2xl sm:text-4xl font-semibold text-white">{displayValue}</p>
     </Motion.article>
   )
 }

@@ -51,7 +51,7 @@ function App() {
 
   return (
     <div className="min-h-screen bg-ink bg-hero-gradient text-white">
-      <main className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-4 pb-16 pt-12 sm:pt-16">
+      <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 sm:gap-10 px-3 sm:px-4 pb-12 sm:pb-16 pt-8 sm:pt-12 md:pt-16">
         <Hero />
 
         <ScholarForm
@@ -68,15 +68,17 @@ function App() {
           openScholarSearch={openScholarSearch}
         />
 
-        <StatsPanel
-          ref={statsPanelRef}
-          articlesLength={articles.length}
-          totalCitations={totalCitations}
-          latestYear={latestYear}
-          scholarName={scholarName}
-          downloadReady={downloadReady}
-          onDownload={handleDownload}
-        />
+        {downloadReady && (
+          <StatsPanel
+            ref={statsPanelRef}
+            articlesLength={articles.length}
+            totalCitations={totalCitations}
+            latestYear={latestYear}
+            scholarName={scholarName}
+            downloadReady={downloadReady}
+            onDownload={handleDownload}
+          />
+        )}
 
         <ResultTable articles={articles} />
       </main>
