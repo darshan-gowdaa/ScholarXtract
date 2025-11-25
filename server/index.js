@@ -79,8 +79,17 @@ const fetchScholarPage = async (profileUrl, start = 0) => {
   const headers = {
     "User-Agent": randomUserAgent(),
     Accept:
-      "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
+      "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8",
     "Accept-Language": "en-US,en;q=0.9",
+    "Accept-Encoding": "gzip, deflate, br",
+    "Cache-Control": "no-cache",
+    Pragma: "no-cache",
+    Referer: "https://scholar.google.com/",
+    "Sec-Fetch-Dest": "document",
+    "Sec-Fetch-Mode": "navigate",
+    "Sec-Fetch-Site": "same-origin",
+    "Sec-Fetch-User": "?1",
+    "Upgrade-Insecure-Requests": "1",
     Connection: "keep-alive",
   };
 
@@ -90,15 +99,36 @@ const fetchScholarPage = async (profileUrl, start = 0) => {
       headers,
       timeout: 30000,
       validateStatus: (status) => status === 200,
+      maxRedirects: 5,
     });
   } catch (error) {
     const status = error?.response?.status;
-    const message =
-      status === 429
-        ? "Google Scholar is throttling requests. Please wait and try again."
-        : "Unable to reach Google Scholar right now.";
+    let message;
+    let code;
+
+    if (status === 403) {
+      message =
+        "Google Scholar is blocking automated requests. This is common from serverless environments. Try again later or run locally.";
+      code = "BLOCKED";
+    } else if (status === 429) {
+      message =
+        "Google Scholar is throttling requests. Please wait a few minutes and try again.";
+      code = "THROTTLED";
+    } else if (status === 503) {
+      message =
+        "Google Scholar is temporarily unavailable. Please try again later.";
+      code = "UNAVAILABLE";
+    } else {
+      message = status
+        ? `Unable to reach Google Scholar (HTTP ${status}). This may be due to rate limiting or blocking.`
+        : "Unable to reach Google Scholar right now. Please try again later.";
+      code = status || "NETWORK";
+    }
+
     const err = new Error(message);
-    err.code = status || "NETWORK";
+    err.code = code;
+    err.statusCode = status || 500;
+
     console.error(
       "[fetchScholarPage] request failed",
       JSON.stringify({
@@ -212,7 +242,18 @@ app.post("/api/scrape", async (req, res) => {
       },
     });
   } catch (error) {
-    const status = error.code === "CAPTCHA" ? 429 : 500;
+    // Map error codes to proper HTTP status codes
+    let status = 500;
+    if (error.code === "CAPTCHA" || error.code === "THROTTLED") {
+      status = 429;
+    } else if (error.code === "BLOCKED") {
+      status = 403;
+    } else if (error.code === "UNAVAILABLE") {
+      status = 503;
+    } else if (error.statusCode) {
+      status = error.statusCode;
+    }
+
     console.error(
       "[/api/scrape] failed",
       JSON.stringify({
@@ -244,7 +285,18 @@ app.post("/api/scrape/page", async (req, res) => {
     const page = await fetchScholarPage(profileUrl.trim(), safeStart);
     res.json(page);
   } catch (error) {
-    const status = error.code === "CAPTCHA" ? 429 : 500;
+    // Map error codes to proper HTTP status codes
+    let status = 500;
+    if (error.code === "CAPTCHA" || error.code === "THROTTLED") {
+      status = 429;
+    } else if (error.code === "BLOCKED") {
+      status = 403;
+    } else if (error.code === "UNAVAILABLE") {
+      status = 503;
+    } else if (error.statusCode) {
+      status = error.statusCode;
+    }
+
     console.error(
       "[/api/scrape/page] failed",
       JSON.stringify({
