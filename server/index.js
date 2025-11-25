@@ -14,12 +14,35 @@ const USER_AGENTS = [
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:120.0) Gecko/20100101 Firefox/120.0",
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.1 Safari/605.1.15",
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36 Edg/121.0.0.0",
+  "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
 ];
 
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const randomUserAgent = () =>
   USER_AGENTS[Math.floor(Math.random() * USER_AGENTS.length)];
+
+const getRandomHeaders = (referer = "https://scholar.google.com/") => ({
+  "User-Agent": randomUserAgent(),
+  Accept:
+    "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7",
+  "Accept-Language": "en-US,en;q=0.9",
+  "Accept-Encoding": "gzip, deflate, br",
+  "Cache-Control": "max-age=0",
+  Pragma: "no-cache",
+  Referer: referer,
+  "Sec-Fetch-Dest": "document",
+  "Sec-Fetch-Mode": "navigate",
+  "Sec-Fetch-Site": "same-origin",
+  "Sec-Fetch-User": "?1",
+  "Upgrade-Insecure-Requests": "1",
+  Connection: "keep-alive",
+  "Sec-Ch-Ua":
+    '"Not_A Brand";v="8", "Chromium";v="120", "Google Chrome";v="120"',
+  "Sec-Ch-Ua-Mobile": "?0",
+  "Sec-Ch-Ua-Platform": '"Windows"',
+});
 
 const buildPageUrl = (profileUrl, start) => {
   let url = profileUrl
@@ -76,30 +99,22 @@ const parseArticles = ($) => {
 
 const fetchScholarPage = async (profileUrl, start = 0) => {
   const pageUrl = buildPageUrl(profileUrl, start);
-  const headers = {
-    "User-Agent": randomUserAgent(),
-    Accept:
-      "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8",
-    "Accept-Language": "en-US,en;q=0.9",
-    "Accept-Encoding": "gzip, deflate, br",
-    "Cache-Control": "no-cache",
-    Pragma: "no-cache",
-    Referer: "https://scholar.google.com/",
-    "Sec-Fetch-Dest": "document",
-    "Sec-Fetch-Mode": "navigate",
-    "Sec-Fetch-Site": "same-origin",
-    "Sec-Fetch-User": "?1",
-    "Upgrade-Insecure-Requests": "1",
-    Connection: "keep-alive",
-  };
+  
+  // Add delay before request to avoid rate limiting
+  if (process.env.VERCEL === "1") {
+    const preRequestDelay = Math.random() * 2000 + 1000; // 1-3 seconds in production
+    await delay(preRequestDelay);
+  }
 
   let response;
   try {
     response = await axios.get(pageUrl, {
-      headers,
+      headers: getRandomHeaders(pageUrl),
       timeout: 30000,
       validateStatus: (status) => status === 200,
       maxRedirects: 5,
+      httpAgent: undefined,
+      httpsAgent: undefined,
     });
   } catch (error) {
     const status = error?.response?.status;
@@ -107,12 +122,17 @@ const fetchScholarPage = async (profileUrl, start = 0) => {
     let code;
 
     if (status === 403) {
-      message =
-        "Google Scholar is blocking automated requests. This is common from serverless environments. Try again later or run locally.";
+      if (process.env.VERCEL === "1") {
+        message =
+          "Google Scholar is blocking this request (likely due to serverless environment). The app works in local development mode. Consider: 1) Adding delays between requests 2) Using a proxy service 3) Requesting a higher rate limit from Google Scholar";
+      } else {
+        message =
+          "Google Scholar is blocking automated requests. This is common from serverless environments. Try again later or run locally.";
+      }
       code = "BLOCKED";
     } else if (status === 429) {
       message =
-        "Google Scholar is throttling requests. Please wait a few minutes and try again.";
+        "Google Scholar is throttling requests (too many requests). Please wait a few minutes and try again.";
       code = "THROTTLED";
     } else if (status === 503) {
       message =
@@ -136,6 +156,7 @@ const fetchScholarPage = async (profileUrl, start = 0) => {
         status,
         error: error?.message,
         code: err.code,
+        environment: process.env.VERCEL === "1" ? "production" : "local",
       })
     );
     throw err;
@@ -184,10 +205,19 @@ const scrapeScholarProfile = async (profileUrl, maxPages, delayRange) => {
     if (!hasMore) break;
     start = nextStart;
 
+    // Add delay between pages (increased in production)
     if (page < maxPages - 1 && delayRange[1] > 0) {
+      const isProduction = process.env.VERCEL === "1";
+      const baseDelay = isProduction
+        ? Math.max(delayRange[0], 3) // Minimum 3s in production
+        : delayRange[0];
+      const maxDelayOffset = isProduction ? delayRange[1] + 5 : delayRange[1]; // Add 5s buffer in production
       const waitSeconds =
-        delayRange[0] +
-        Math.random() * Math.max(delayRange[1] - delayRange[0], 0);
+        baseDelay + Math.random() * Math.max(maxDelayOffset - baseDelay, 0);
+      
+      console.log(
+        `[scrapeScholarProfile] Waiting ${waitSeconds.toFixed(1)}s before page ${page + 2}/${maxPages} (production: ${isProduction})`
+      );
       await delay(waitSeconds * 1000);
     }
   }
@@ -224,7 +254,11 @@ app.post("/api/scrape", async (req, res) => {
   }
 
   const safePages = Math.min(Number(maxPages) || 5, MAX_PAGES);
-  const minDelay = Math.max(Number(delaySeconds) || 10, 5);
+  // Enforce longer delays in production
+  const isProduction = process.env.VERCEL === "1";
+  const minDelay = isProduction
+    ? Math.max(Number(delaySeconds) || 15, 15) // Minimum 15s in production
+    : Math.max(Number(delaySeconds) || 10, 5);
   const delayRange = [minDelay, minDelay + 5];
 
   try {
