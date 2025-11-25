@@ -107,6 +107,35 @@ const retryWithBackoff = async (fn, maxRetries = 2, initialDelayMs = 8000) => {
   throw lastError;
 };
 
+// Fetch using ScraperAPI as a fallback for 403 errors
+const fetchWithScraperAPI = async (pageUrl) => {
+  const scraperApiKey = process.env.SCRAPER_API_KEY;
+  if (!scraperApiKey) {
+    throw new Error(
+      "ScraperAPI key not configured. Set SCRAPER_API_KEY environment variable."
+    );
+  }
+
+  const payload = {
+    api_key: scraperApiKey,
+    url: pageUrl,
+    render: "false", // Don't need JavaScript rendering for Scholar
+    country_code: "us",
+  };
+
+  console.log(
+    `[fetchWithScraperAPI] Using proxy for ${pageUrl.substring(0, 60)}...`
+  );
+
+  const response = await axios.get("http://api.scraperapi.com", {
+    params: payload,
+    timeout: 60000, // Longer timeout for proxy
+    validateStatus: (status) => status === 200,
+  });
+
+  return response;
+};
+
 const buildPageUrl = (profileUrl, start) => {
   let url = profileUrl
     .replace(/[&?]cstart=\d+/g, "")
@@ -167,6 +196,8 @@ const fetchScholarPage = async (profileUrl, start = 0) => {
   await enforceRequestSpacing(profileUrl);
 
   let response;
+  let usedProxy = false;
+
   try {
     response = await retryWithBackoff(
       async () => {
@@ -179,52 +210,43 @@ const fetchScholarPage = async (profileUrl, start = 0) => {
           httpsAgent: undefined,
         });
       },
-      2,
+      1, // Only 1 retry before trying proxy
       8000
-    ); // Max 2 retries, start with 8s backoff
+    );
   } catch (error) {
     const status = error?.response?.status;
-    let message;
-    let code;
 
-    if (status === 403) {
-      if (process.env.VERCEL === "1") {
-        message =
-          "Google Scholar is blocking requests from this serverless environment. Try waiting a few minutes before retrying. The application works best when run locally. Consider using a proxy service for production scraping.";
-      } else {
-        message =
-          "Google Scholar is blocking automated requests. Try again in a few minutes.";
+    // If blocked (403), try with proxy as fallback
+    if (status === 403 && process.env.VERCEL === "1") {
+      console.log(
+        "[fetchScholarPage] Got 403, attempting with ScraperAPI proxy..."
+      );
+      try {
+        response = await fetchWithScraperAPI(pageUrl);
+        usedProxy = true;
+        console.log(
+          "[fetchScholarPage] Proxy request succeeded after direct request failed"
+        );
+      } catch (proxyError) {
+        console.error(
+          "[fetchScholarPage] Proxy request also failed:",
+          proxyError?.message
+        );
+        // Fall through to error handling below
+        error.usedProxyAttempt = true;
+        throw error;
       }
-      code = "BLOCKED";
-    } else if (status === 429) {
-      message =
-        "Google Scholar is throttling requests (too many requests). Please wait a few minutes and try again.";
-      code = "THROTTLED";
-    } else if (status === 503) {
-      message =
-        "Google Scholar is temporarily unavailable. Please try again later.";
-      code = "UNAVAILABLE";
     } else {
-      message = status
-        ? `Unable to reach Google Scholar (HTTP ${status}). This may be due to rate limiting or blocking.`
-        : "Unable to reach Google Scholar right now. Please try again later.";
-      code = status || "NETWORK";
+      throw error;
     }
+  }
 
-    const err = new Error(message);
-    err.code = code;
-    err.statusCode = status || 500;
-
-    console.error(
-      "[fetchScholarPage] request failed",
-      JSON.stringify({
-        pageUrl,
-        status,
-        error: error?.message,
-        code: err.code,
-        environment: process.env.VERCEL === "1" ? "production" : "local",
-      })
+  if (!response) {
+    const err = new Error(
+      "Google Scholar is blocking this Vercel IP. A proxy service is required for production."
     );
+    err.code = "BLOCKED";
+    err.statusCode = 403;
     throw err;
   }
 
@@ -245,6 +267,7 @@ const fetchScholarPage = async (profileUrl, start = 0) => {
     nextStart: start + 100,
     hasMore: pageArticles.length === 100,
     profileName,
+    usedProxy,
   };
 };
 
@@ -350,6 +373,22 @@ app.post("/api/scrape", async (req, res) => {
       status = error.statusCode;
     }
 
+    let message = error.message;
+    
+    // Enhanced error message for production blocking
+    if (status === 403 && process.env.VERCEL === "1") {
+      if (error.usedProxyAttempt) {
+        message =
+          "Google Scholar blocked both direct and proxy attempts. This is a temporary ban - please try again in 30-60 minutes.";
+      } else if (!process.env.SCRAPER_API_KEY) {
+        message =
+          "Google Scholar is blocking this Vercel IP. To fix this, set the SCRAPER_API_KEY environment variable to enable proxy scraping.";
+      } else {
+        message =
+          "Google Scholar is blocking requests. Proxy is configured but being rate-limited. Try again in a few minutes.";
+      }
+    }
+
     console.error(
       "[/api/scrape] failed",
       JSON.stringify({
@@ -360,7 +399,7 @@ app.post("/api/scrape", async (req, res) => {
       })
     );
     res.status(status).json({
-      message: error.message || "Unable to complete scraping right now.",
+      message,
       code: error.code || "UNKNOWN",
     });
   }
@@ -393,6 +432,22 @@ app.post("/api/scrape/page", async (req, res) => {
       status = error.statusCode;
     }
 
+    let message = error.message;
+    
+    // Enhanced error message for production blocking
+    if (status === 403 && process.env.VERCEL === "1") {
+      if (error.usedProxyAttempt) {
+        message =
+          "Google Scholar blocked both direct and proxy attempts. This is a temporary ban - please try again in 30-60 minutes.";
+      } else if (!process.env.SCRAPER_API_KEY) {
+        message =
+          "Google Scholar is blocking this Vercel IP. To fix this, set the SCRAPER_API_KEY environment variable to enable proxy scraping.";
+      } else {
+        message =
+          "Google Scholar is blocking requests. Proxy is configured but being rate-limited. Try again in a few minutes.";
+      }
+    }
+
     console.error(
       "[/api/scrape/page] failed",
       JSON.stringify({
@@ -403,7 +458,7 @@ app.post("/api/scrape/page", async (req, res) => {
       })
     );
     res.status(status).json({
-      message: error.message || "Unable to complete scraping right now.",
+      message,
       code: error.code || "UNKNOWN",
     });
   }
