@@ -144,9 +144,10 @@ export const fetchWithWebScrapingAPI = async (pageUrl) => {
     // Handle non-2xx responses
     const status = response.status;
     const body = response.data;
-    const message = body && typeof body === "object"
-      ? JSON.stringify(body)
-      : `HTTP ${status}`;
+    const message =
+      body && typeof body === "object"
+        ? JSON.stringify(body)
+        : `HTTP ${status}`;
     const e = new Error(`WebScrapingAPI error (${status}): ${message}`);
     e.code = "PROXY_ERROR";
     e.statusCode = status;
@@ -155,14 +156,17 @@ export const fetchWithWebScrapingAPI = async (pageUrl) => {
   } catch (err) {
     // If already a custom error, rethrow it
     if (err.code === "PROXY_ERROR") throw err;
-    
+
     // Handle axios/network errors
     const status = err?.response?.status;
     const body = err?.response?.data;
-    const message = body && typeof body === "object"
-      ? JSON.stringify(body)
-      : err.message || "Proxy request failed";
-    const e = new Error(`WebScrapingAPI error (${status || "network error"}): ${message}`);
+    const message =
+      body && typeof body === "object"
+        ? JSON.stringify(body)
+        : err.message || "Proxy request failed";
+    const e = new Error(
+      `WebScrapingAPI error (${status || "network error"}): ${message}`
+    );
     e.code = "PROXY_ERROR";
     e.statusCode = status || 502;
     e.proxyBody = body;

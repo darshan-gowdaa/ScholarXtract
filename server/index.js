@@ -23,16 +23,29 @@ const fetchScholarPage = async (profileUrl, start = 0) => {
   let response;
   try {
     response = await fetchWithWebScrapingAPI(pageUrl);
-    console.log(`[fetchScholarPage] Successfully fetched via WebScrapingAPI: ${pageUrl.substring(0, 60)}...`);
+    console.log(
+      `[fetchScholarPage] Successfully fetched via WebScrapingAPI: ${pageUrl.substring(
+        0,
+        60
+      )}...`
+    );
   } catch (error) {
-    console.error("[fetchScholarPage] WebScrapingAPI request failed", JSON.stringify({
-      pageUrl, status: error?.response?.status, error: error?.message, code: error?.code
-    }));
+    console.error(
+      "[fetchScholarPage] WebScrapingAPI request failed",
+      JSON.stringify({
+        pageUrl,
+        status: error?.response?.status,
+        error: error?.message,
+        code: error?.code,
+      })
+    );
     throw error;
   }
 
   if (!response) {
-    const err = new Error("Failed to fetch page from Google Scholar via proxy.");
+    const err = new Error(
+      "Failed to fetch page from Google Scholar via proxy."
+    );
     err.code = "BLOCKED";
     err.statusCode = 403;
     throw err;
@@ -57,11 +70,16 @@ const fetchScholarPage = async (profileUrl, start = 0) => {
 
 const scrapeScholarProfile = async (profileUrl, maxPages) => {
   const articles = [];
-  let start = 0, profileName = "";
+  let start = 0,
+    profileName = "";
 
   for (let page = 0; page < maxPages; page++) {
-    const { articles: pageArticles, nextStart, hasMore, profileName: currentProfileName } = 
-      await fetchScholarPage(profileUrl, start);
+    const {
+      articles: pageArticles,
+      nextStart,
+      hasMore,
+      profileName: currentProfileName,
+    } = await fetchScholarPage(profileUrl, start);
 
     if (!profileName && currentProfileName) profileName = currentProfileName;
     if (pageArticles.length === 0) break;
@@ -71,8 +89,13 @@ const scrapeScholarProfile = async (profileUrl, maxPages) => {
 
     if (page < maxPages - 1) {
       const isProduction = process.env.VERCEL === "1";
-      const waitSeconds = (isProduction ? 8 : 5) + Math.random() * (isProduction ? 4 : 3);
-      console.log(`[scrapeScholarProfile] Waiting ${waitSeconds.toFixed(1)}s before page ${page + 2}/${maxPages}`);
+      const waitSeconds =
+        (isProduction ? 8 : 5) + Math.random() * (isProduction ? 4 : 3);
+      console.log(
+        `[scrapeScholarProfile] Waiting ${waitSeconds.toFixed(
+          1
+        )}s before page ${page + 2}/${maxPages}`
+      );
       await delay(waitSeconds * 1000);
     }
   }
@@ -105,37 +128,58 @@ const enhanceErrorMessage = (error, status) => {
 const handleScraperError = (endpoint, error, res) => {
   const status = mapErrorStatus(error);
   const message = enhanceErrorMessage(error, status);
-  console.error(`[${endpoint}] failed with status ${status}`, JSON.stringify({
-    code: error?.code,
-    message: error?.message,
-    statusCode: error?.statusCode,
-    proxyBody: error?.proxyBody,
-  }, null, 2));
+  console.error(
+    `[${endpoint}] failed with status ${status}`,
+    JSON.stringify(
+      {
+        code: error?.code,
+        message: error?.message,
+        statusCode: error?.statusCode,
+        proxyBody: error?.proxyBody,
+      },
+      null,
+      2
+    )
+  );
   res.status(status).json({ message, code: error.code || "UNKNOWN" });
 };
 
 app.use(cors({ origin: process.env.CLIENT_ORIGIN || "*" }));
 app.use(express.json({ limit: "1mb" }));
 app.use((req, res, next) => {
-  console.log(`[${new Date().toISOString()}] ${req.method} ${req.originalUrl}`, 
-    req.body && Object.keys(req.body).length ? JSON.stringify(req.body) : "");
+  console.log(
+    `[${new Date().toISOString()}] ${req.method} ${req.originalUrl}`,
+    req.body && Object.keys(req.body).length ? JSON.stringify(req.body) : ""
+  );
   next();
 });
 
-app.get("/api/health", (_, res) => res.json({ ok: true, timestamp: Date.now() }));
+app.get("/api/health", (_, res) =>
+  res.json({ ok: true, timestamp: Date.now() })
+);
 
 app.post("/api/scrape", async (req, res) => {
   const { profileUrl, maxPages = 5 } = req.body ?? {};
 
   if (!profileUrl || !profileUrl.includes("scholar.google.com")) {
-    return res.status(400).json({ message: "Provide a valid Google Scholar profile URL." });
+    return res
+      .status(400)
+      .json({ message: "Provide a valid Google Scholar profile URL." });
   }
 
   try {
     const { articles, profileName } = await scrapeScholarProfile(
-      profileUrl.trim(), Math.min(Number(maxPages) || 5, MAX_PAGES)
+      profileUrl.trim(),
+      Math.min(Number(maxPages) || 5, MAX_PAGES)
     );
-    res.json({ articles, meta: { total: articles.length, scrapedAt: new Date().toISOString(), profileName } });
+    res.json({
+      articles,
+      meta: {
+        total: articles.length,
+        scrapedAt: new Date().toISOString(),
+        profileName,
+      },
+    });
   } catch (error) {
     handleScraperError("/api/scrape", error, res);
   }
@@ -145,11 +189,16 @@ app.post("/api/scrape/page", async (req, res) => {
   const { profileUrl, start = 0 } = req.body ?? {};
 
   if (!profileUrl || !profileUrl.includes("scholar.google.com")) {
-    return res.status(400).json({ message: "Provide a valid Google Scholar profile URL." });
+    return res
+      .status(400)
+      .json({ message: "Provide a valid Google Scholar profile URL." });
   }
 
   try {
-    const page = await fetchScholarPage(profileUrl.trim(), Math.max(Number(start) || 0, 0));
+    const page = await fetchScholarPage(
+      profileUrl.trim(),
+      Math.max(Number(start) || 0, 0)
+    );
     res.json(page);
   } catch (error) {
     handleScraperError("/api/scrape/page", error, res);
@@ -158,11 +207,20 @@ app.post("/api/scrape/page", async (req, res) => {
 
 app.use((req, res) => {
   console.log("Unhandled route:", req.method, req.path, req.url);
-  res.status(404).json({ error: "Route not found", method: req.method, path: req.path, url: req.url });
+  res
+    .status(404)
+    .json({
+      error: "Route not found",
+      method: req.method,
+      path: req.path,
+      url: req.url,
+    });
 });
 
 export default app;
 
 if (process.env.VERCEL !== "1" && !process.env.LAMBDA_TASK_ROOT) {
-  app.listen(PORT, () => console.log(`Scholar extractor API ready on http://localhost:${PORT}`));
+  app.listen(PORT, () =>
+    console.log(`Scholar extractor API ready on http://localhost:${PORT}`)
+  );
 }
