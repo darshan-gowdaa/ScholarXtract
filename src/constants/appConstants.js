@@ -1,6 +1,7 @@
 export const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5050";
 
 export const EXAMPLE_URLS = [
+  { name: "V Puneeth",url :"https://scholar.google.com/citations?user=ZIzy52UAAAAJ&hl=en&oi=ao"},
   { name: "Dr Kavitha R", url: "https://scholar.google.com/citations?hl=en&user=5P0mpygAAAAJ" },
   { name: "Preethi Nanjundan", url: "https://scholar.google.com/citations?hl=en&user=UieNBkIAAAAJ" },
   { name: "Chandra J", url: "https://scholar.google.com/citations?hl=en&user=bn6WQUoAAAAJ" },

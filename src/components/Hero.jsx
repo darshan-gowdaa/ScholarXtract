@@ -8,7 +8,7 @@ const Hero = () => (
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4 }}
     >
-     Scholar To Excel • Zero Manual Copy-Paste • Anti-blocking aware
+     Scholar To Excel • Zero Manual Copy-Paste • Stealth scraping
     </Motion.p>
     <Motion.h1
       className="mt-6 text-4xl font-semibold leading-tight text-white sm:text-5xl lg:text-6xl"
