@@ -9,8 +9,9 @@ import {
 import { useEffect, useRef } from "react";
 import clsx from "clsx";
 
-const accentMap = {
+export const accentMap = {
   base: {
+    // RESTORED: Original white gradient
     bg: "from-white/5 via-white/0 to-white/5",
     border: "group-hover:border-white/20",
     shadow: "shadow-white/5",
@@ -27,30 +28,29 @@ const accentMap = {
     border: "group-hover:border-accent-sky/30",
     shadow: "shadow-accent-sky/20",
     glow: "bg-accent-sky/20"
-  },
+  }
 };
 
 const RollingNumber = ({ value, title }) => {
   const ref = useRef(null);
   const inView = useInView(ref, { once: true, amount: 0.5 });
   const count = useMotionValue(0);
-  const rounded = useTransform(count, (latest) => Math.round(latest));
+  const rounded = useTransform(count, latest => Math.round(latest));
 
-  // Years don't need commas, counts do.
-  const isYear = title?.toLowerCase().includes('year');
+  const isYear = title?.toLowerCase().includes("year");
 
   useEffect(() => {
     if (inView && typeof value === "number") {
       const controls = animate(count, value, {
         duration: 3,
-        ease: "circOut",
+        ease: "circOut"
       });
       return controls.stop;
     }
   }, [inView, value, count]);
 
   useEffect(() => {
-    return rounded.on("change", (latest) => {
+    return rounded.on("change", latest => {
       if (ref.current) {
         ref.current.textContent = isYear
           ? String(latest)
@@ -72,6 +72,7 @@ const StatCard = ({ title, value, accent = "base" }) => {
       className={clsx(
         "group relative overflow-hidden",
         "rounded-2xl sm:rounded-3xl border border-white/10",
+        // RESTORED: bg-linear-to-br instead of bg-slate-950
         "bg-linear-to-br backdrop-blur-xl p-4 sm:p-6",
         "transition-colors duration-500 ease-out",
         styles.bg,
@@ -101,8 +102,8 @@ const StatCard = ({ title, value, accent = "base" }) => {
           <RollingNumber value={value} title={title} />
         </p>
       </div>
-      
-      <div className="absolute inset-0 -translate-x-full bg-linear-to-r from-transparent via-white/5 to-transparent group-hover:animate-[shimmer_1.5s_infinite]" />
+
+      {/* Shimmer overlay still removed */}
     </Motion.article>
   );
 };

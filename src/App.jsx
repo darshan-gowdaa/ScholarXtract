@@ -1,5 +1,5 @@
 // src/App.jsx
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ToastContainer, Slide } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import Hero from "./components/Hero.jsx";
@@ -17,6 +17,7 @@ import useScholarScraper from "./hooks/useScholarScraper.js";
 
 function App() {
   const statsPanelRef = useRef(null);
+  const [activeYearFilter, setActiveYearFilter] = useState(null);
   const {
     state: {
       profileUrl,
@@ -26,7 +27,7 @@ function App() {
       downloadReady,
       scholarName,
       totalCitations,
-      latestYear,
+      yearlyStats,
       hasUrlInput,
       scrapeMode,
     },
@@ -38,6 +39,18 @@ function App() {
   const openScholarSearch = () => {
     window.open("https://scholar.google.com", "_blank", "noopener,noreferrer");
   };
+
+  const filteredArticles = useMemo(() => {
+    if (!activeYearFilter) return articles;
+    return articles.filter(
+      (article) => Number(article.year) === Number(activeYearFilter)
+    );
+  }, [articles, activeYearFilter]);
+
+  // Reset any active year filter whenever a new dataset is loaded.
+  useEffect(() => {
+    setActiveYearFilter(null);
+  }, [articles]);
 
   // Auto scroll stats into view once download is ready so users see totals.
   useEffect(() => {
@@ -70,19 +83,27 @@ function App() {
           openScholarSearch={openScholarSearch}
         />
 
+        {/* StatsPanel positioned immediately after ScholarForm */}
         {downloadReady && (
           <StatsPanel
             ref={statsPanelRef}
             articlesLength={articles.length}
             totalCitations={totalCitations}
-            latestYear={latestYear}
+            yearlyStats={yearlyStats}
+            activeYear={activeYearFilter}
+            onSelectYear={setActiveYearFilter}
             scholarName={scholarName}
             downloadReady={downloadReady}
             onDownload={handleDownload}
           />
         )}
 
-        <ResultTable articles={articles} />
+        <ResultTable
+          articles={filteredArticles}
+          totalCount={articles.length}
+          activeYear={activeYearFilter}
+          onClearYearFilter={() => setActiveYearFilter(null)}
+        />
       </main>
 
       {isLoading && (

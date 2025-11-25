@@ -32,11 +32,33 @@ const useScholarScraper = () => {
     [articles]
   );
 
-  const latestYear = useMemo(() => {
-    const years = articles
-      .map((item) => Number(item.year))
-      .filter((value) => Number.isFinite(value));
-    return years.length ? Math.max(...years) : "—";
+  const yearlyStats = useMemo(() => {
+    if (!articles.length) return [];
+
+    const buckets = new Map();
+
+    articles.forEach((article) => {
+      const year = Number(article.year);
+      if (!Number.isFinite(year)) return;
+
+      const citedCount = Number(article.citedBy || 0);
+      const existing = buckets.get(year) ?? { publications: 0, citations: 0 };
+
+      existing.publications += 1;
+      if (Number.isFinite(citedCount)) {
+        existing.citations += citedCount;
+      }
+
+      buckets.set(year, existing);
+    });
+
+    return Array.from(buckets.entries())
+      .sort((a, b) => b[0] - a[0])
+      .map(([year, stats]) => ({
+        year,
+        publications: stats.publications,
+        citations: stats.citations,
+      }));
   }, [articles]);
 
   // Tie the configured delay seconds to whichever speed mode is selected.
@@ -206,7 +228,7 @@ const useScholarScraper = () => {
       downloadReady,
       scholarName,
       totalCitations,
-      latestYear,
+      yearlyStats,
       hasUrlInput,
       hasArticles,
       scrapeMode,

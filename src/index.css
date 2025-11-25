@@ -166,3 +166,11 @@ button:hover:not(:disabled) {
 .download-flash {
   animation: downloadFlash 0.9s ease-in-out infinite;
 }
+
+.hide-scrollbar {
+  scrollbar-width: none;
+}
+
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;
+}
