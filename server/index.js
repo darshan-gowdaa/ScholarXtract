@@ -188,9 +188,9 @@ app.post("/api/scrape", async (req, res) => {
       if (error.usedProxyAttempt) {
         message =
           "Google Scholar blocked both direct and proxy attempts. This is a temporary ban - please try again in 30-60 minutes.";
-      } else if (!process.env.SCRAPER_API_KEY) {
+      } else if (!process.env.WEB_SCRAPING_API_KEY) {
         message =
-          "Google Scholar is blocking this Vercel IP. To fix this, set the SCRAPER_API_KEY environment variable to enable proxy scraping.";
+          "Google Scholar is blocking this Vercel IP. To fix this, set the WEB_SCRAPING_API_KEY environment variable to enable proxy scraping.";
       } else {
         message =
           "Google Scholar is blocking requests. Proxy is configured but being rate-limited. Try again in a few minutes.";
@@ -247,9 +247,9 @@ app.post("/api/scrape/page", async (req, res) => {
       if (error.usedProxyAttempt) {
         message =
           "Google Scholar blocked both direct and proxy attempts. This is a temporary ban - please try again in 30-60 minutes.";
-      } else if (!process.env.SCRAPER_API_KEY) {
+      } else if (!process.env.WEB_SCRAPING_API_KEY) {
         message =
-          "Google Scholar is blocking this Vercel IP. To fix this, set the SCRAPER_API_KEY environment variable to enable proxy scraping.";
+          "Google Scholar is blocking this Vercel IP. To fix this, set the WEB_SCRAPING_API_KEY environment variable to enable proxy scraping.";
       } else {
         message =
           "Google Scholar is blocking requests. Proxy is configured but being rate-limited. Try again in a few minutes.";

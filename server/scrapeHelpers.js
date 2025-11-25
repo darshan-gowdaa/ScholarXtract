@@ -111,21 +111,25 @@ export const parseArticles = ($) => {
 };
 
 export const fetchWithScraperAPI = async (pageUrl) => {
-  const scraperApiKey = process.env.SCRAPER_API_KEY;
-  if (!scraperApiKey) {
+  const key = process.env.WEB_SCRAPING_API_KEY;
+  if (!key) {
     const err = new Error(
-      "ScraperAPI key not configured. Set SCRAPER_API_KEY environment variable."
+      "WebScrapingAPI key not configured. Set WEB_SCRAPING_API_KEY environment variable."
     );
     err.code = "NO_PROXY_KEY";
     throw err;
   }
+
   const payload = {
-    api_key: scraperApiKey,
+    api_key: key,
     url: pageUrl,
     render: "false",
-    country_code: "us",
+    device: "desktop",
   };
-  const response = await axios.get("http://api.scraperapi.com", {
+
+  // webscrapingapi endpoint
+  const endpoint = "https://api.webscrapingapi.com/v1";
+  const response = await axios.get(endpoint, {
     params: payload,
     timeout: 60000,
     validateStatus: (s) => s === 200,
