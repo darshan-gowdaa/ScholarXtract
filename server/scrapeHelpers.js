@@ -123,7 +123,9 @@ export const fetchWithScraperAPI = async (pageUrl, retries = 3) => {
   const payload = {
     api_key: key,
     url: pageUrl,
-    render: "false",
+    // 'render' is not accepted by WebScrapingAPI (400). Remove it.
+    // If JS rendering is required in future, consider using the provider's
+    // supported parameter (e.g. `render_js`) and gate it behind a feature flag.
     device: "desktop",
   };
 
