@@ -123,6 +123,11 @@ const useScholarScraper = () => {
           }
 
           const payload = await response.json();
+          if (payload.usedProxyKeyLabel) {
+            console.log(
+              `[ScholarScraper] Proxy key used: ${payload.usedProxyKeyLabel}`
+            );
+          }
           const pageArticles = payload.articles ?? [];
           aggregated = [...aggregated, ...pageArticles];
           announceMilestones(aggregated.length);

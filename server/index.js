@@ -77,6 +77,7 @@ const fetchScholarPage = async (profileUrl, start = 0) => {
     hasMore: pageArticles.length === 100,
     profileName,
     usedProxy,
+    usedProxyKeyLabel: response?.scraperApiKeyLabel || null,
   };
 };
 

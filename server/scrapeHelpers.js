@@ -110,30 +110,50 @@ export const parseArticles = ($) => {
   return articles;
 };
 
-export const fetchWithScraperAPI = async (pageUrl, retries = 3) => {
-  const key = process.env.SCRAPER_API_KEY || process.env.WEB_SCRAPING_API_KEY;
-  if (!key) {
-    const err = new Error(
-      "ScraperAPI key not configured. Set SCRAPER_API_KEY environment variable."
-    );
-    err.code = "NO_PROXY_KEY";
-    throw err;
+const getRandomScraperApiKey = () => {
+  const envKeys = [
+    { value: process.env.SCRAPER_API_KEY, label: "SCRAPER_API_KEY" },
+    { value: process.env.SCRAPER_API_KEY2, label: "SCRAPER_API_KEY2" },
+    { value: process.env.SCRAPER_API_KEY3, label: "SCRAPER_API_KEY3" },
+    { value: process.env.SCRAPER_API_KEY4, label: "SCRAPER_API_KEY4" },
+  ].filter((entry) => Boolean(entry.value));
+  if (!envKeys.length) {
+    return null;
   }
+  return envKeys[Math.floor(Math.random() * envKeys.length)];
+};
 
+export const fetchWithScraperAPI = async (pageUrl, retries = 3) => {
   const endpoint = "https://api.scraperapi.com";
 
-  const payload = {
-    api_key: key,
-    url: pageUrl,
-  };
-
   for (let attempt = 0; attempt < retries; attempt += 1) {
+    const apiKeyEntry = getRandomScraperApiKey();
+    if (!apiKeyEntry) {
+      const err = new Error(
+        "ScraperAPI keys not configured. Provide at least one SCRAPER_API_KEY env (SCRAPER_API_KEY..SCRAPER_API_KEY4)."
+      );
+      err.code = "NO_PROXY_KEY";
+      throw err;
+    }
+
+    console.log(
+      `[fetchWithScraperAPI] Using ${apiKeyEntry.label} (attempt ${
+        attempt + 1
+      }/${retries})`
+    );
+
+    const payload = {
+      api_key: apiKeyEntry.value,
+      url: pageUrl,
+    };
+
     try {
       const response = await axios.get(endpoint, {
         params: payload,
         timeout: 60000,
         validateStatus: () => true,
       });
+      response.scraperApiKeyLabel = apiKeyEntry.label;
 
       if (response.status >= 200 && response.status < 300) {
         return response;
