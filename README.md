@@ -57,6 +57,7 @@ This project is configured for **full-stack deployment to Vercel** (frontend + b
 4. **Import your GitHub repository**
 
 5. **Configure the project:**
+
    - Framework Preset: **Other** (or leave as auto-detected)
    - Root Directory: `./` (default)
    - Build Command: `npm run build` (auto-detected)
@@ -66,6 +67,7 @@ This project is configured for **full-stack deployment to Vercel** (frontend + b
 6. **Click "Deploy"**
 
    Vercel will automatically:
+
    - Build your frontend (Vite)
    - Deploy your backend API as serverless functions
    - Make everything available on the same domain
@@ -77,16 +79,19 @@ This project is configured for **full-stack deployment to Vercel** (frontend + b
 #### Option 2: Deploy via CLI
 
 1. **Login to Vercel:**
+
    ```bash
    vercel login
    ```
 
 2. **Deploy:**
+
    ```bash
    vercel
    ```
 
    Follow the prompts:
+
    - Set up and deploy? **Y**
    - Which scope? (select your account)
    - Link to existing project? **N** (first time)
@@ -124,15 +129,18 @@ If you need to set environment variables:
 ### Troubleshooting
 
 **Build fails?**
+
 - Check that all dependencies are in `package.json`
 - Verify `npm run build` works locally
 
 **API not working?**
+
 - Check that `api/index.js` exists and exports the Express app
 - Verify routes are prefixed with `/api/` in `server/index.js`
 - Check Vercel function logs in the dashboard
 
 **Frontend not loading?**
+
 - Ensure `dist/` folder is generated after build
 - Check that `vercel.json` is configured correctly
 
