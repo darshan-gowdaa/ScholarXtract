@@ -1,11 +1,9 @@
-// Use environment variable if set, otherwise detect based on environment
+// API URL: env var > localhost detection > relative URL for production
 export const API_URL = import.meta.env.VITE_API_URL || 
-  (typeof window !== 'undefined' && window.location.hostname === 'localhost' 
-    ? 'http://localhost:5050' // Local development
-    : ''); // Production: use relative URL (same domain on Vercel)
+  (typeof window !== 'undefined' && window.location.hostname === 'localhost' ? 'http://localhost:5050' : '');
 
 export const EXAMPLE_URLS = [
-  { name: "V Puneeth",url :"https://scholar.google.com/citations?user=ZIzy52UAAAAJ&hl=en&oi=ao"},
+  { name: "V Puneeth", url: "https://scholar.google.com/citations?user=ZIzy52UAAAAJ&hl=en&oi=ao" },
   { name: "Dr Kavitha R", url: "https://scholar.google.com/citations?hl=en&user=5P0mpygAAAAJ" },
   { name: "Preethi Nanjundan", url: "https://scholar.google.com/citations?hl=en&user=UieNBkIAAAAJ" },
   { name: "Chandra J", url: "https://scholar.google.com/citations?hl=en&user=bn6WQUoAAAAJ" },
@@ -15,15 +13,14 @@ export const EXAMPLE_URLS = [
   { name: "Dr Rajesh Kanna R", url: "https://scholar.google.com/citations?hl=en&user=HKK_hlsAAAAJ" },
 ];
 
-export const EXAMPLE_URL = EXAMPLE_URLS.length > 0 ? EXAMPLE_URLS[0].url : "";
+export const EXAMPLE_URL = EXAMPLE_URLS[0]?.url || "";
 
-export const getRandomExampleUrl = () =>
-  EXAMPLE_URLS[Math.floor(Math.random() * EXAMPLE_URLS.length)];
+export const getRandomExampleUrl = () => EXAMPLE_URLS[Math.floor(Math.random() * EXAMPLE_URLS.length)];
 
 export const QUOTES = [
   { author: "Carl Friedrich Gauss", text: "Mathematics is the queen of the sciences." },
   { author: "Sofia Kovalevskaya", text: "It is impossible to be a mathematician without being a poet in soul." },
-  { author: "Katherine Johnson", text: "Math. It’s just there... You’re either right or wrong." },
+  { author: "Katherine Johnson", text: "Math. It's just there... You're either right or wrong." },
   { author: "Bertrand Russell", text: "Mathematics rightly viewed possesses not only truth, but supreme beauty." },
   { author: "Ada Lovelace", text: "The more I study, the more insatiable do I feel my genius for it to be." },
   { author: "Isaac Newton", text: "If I have seen further it is by standing on the shoulders of Giants." },
@@ -45,23 +42,9 @@ export const baseToastConfig = {
 
 export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+// Scrape mode configs
 export const SCRAPE_MODES = {
-  slow: {
-    label: "Slow mode",
-    subtitle: "Safest flow, keeps IPs warm on heavy use.",
-    helper: "Adds a 15s cool-down so schedulers rarely flag you.",
-    delaySeconds: 15,
-  },
-  medium: {
-    label: "Medium speed",
-    subtitle: "Balanced — good for most day-to-day pulls.",
-    helper: "Keeps a 10s pause between requests.",
-    delaySeconds: 10,
-  },
-  fast: {
-    label: "Fast mode",
-    subtitle: "Quickest runs for smaller exports.",
-    helper: "Only 5s between pages. Use sparingly to avoid rate limits.",
-    delaySeconds: 5,
-  },
+  slow: { label: "Slow mode", subtitle: "Safest flow, keeps IPs warm on heavy use.", helper: "Adds a 15s cool-down so schedulers rarely flag you.", delaySeconds: 15 },
+  medium: { label: "Medium speed", subtitle: "Balanced — good for most day-to-day pulls.", helper: "Keeps a 10s pause between requests.", delaySeconds: 10 },
+  fast: { label: "Fast mode", subtitle: "Quickest runs for smaller exports.", helper: "Only 5s between pages. Use sparingly to avoid rate limits.", delaySeconds: 5 },
 };

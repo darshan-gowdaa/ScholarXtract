@@ -9,7 +9,7 @@ import {
   FileText,
   ExternalLink,
 } from "lucide-react";
-import { SCRAPE_MODES } from "../constants/appConstants.js";
+import { SCRAPE_MODES, getRandomExampleUrl } from "../constants/appConstants.js";
 
 const ScholarForm = ({
   profileUrl,
@@ -77,7 +77,7 @@ const ScholarForm = ({
               <div className="pointer-events-auto flex flex-wrap items-center justify-end gap-3">
                 <button
                   type="button"
-                  onClick={() => onSetProfileUrl(exampleUrl)}
+                  onClick={() => onSetProfileUrl(getRandomExampleUrl())}
                   className="flex items-center gap-2 rounded-2xl border border-white/30 bg-white/10 px-5 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-white/80 shadow-lg backdrop-blur transition hover:border-white/60 focus-visible:outline-none focus-visible:ring-0"
                 >
                   <FileText className="h-3.5 w-3.5" />
