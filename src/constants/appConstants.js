@@ -1,4 +1,8 @@
-export const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5050";
+// Use environment variable if set, otherwise detect based on environment
+export const API_URL = import.meta.env.VITE_API_URL || 
+  (typeof window !== 'undefined' && window.location.hostname === 'localhost' 
+    ? 'http://localhost:5050' // Local development
+    : ''); // Production: use relative URL (same domain on Vercel)
 
 export const EXAMPLE_URLS = [
   { name: "V Puneeth",url :"https://scholar.google.com/citations?user=ZIzy52UAAAAJ&hl=en&oi=ao"},

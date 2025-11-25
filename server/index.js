@@ -209,7 +209,13 @@ app.post('/api/scrape/page', async (req, res) => {
   }
 })
 
-app.listen(PORT, () => {
-  console.log(`Scholar extractor API ready on http://localhost:${PORT}`)
-})
+// Export app for serverless platforms (Vercel, etc.)
+export default app
+
+// Only start server if not in serverless environment
+if (process.env.VERCEL !== '1' && !process.env.LAMBDA_TASK_ROOT) {
+  app.listen(PORT, () => {
+    console.log(`Scholar extractor API ready on http://localhost:${PORT}`)
+  })
+}
 
