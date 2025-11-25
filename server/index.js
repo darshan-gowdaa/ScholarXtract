@@ -148,6 +148,11 @@ const scrapeScholarProfile = async (profileUrl, maxPages, delayRange) => {
 app.use(cors({ origin: process.env.CLIENT_ORIGIN || '*' }))
 app.use(express.json({ limit: '1mb' }))
 
+// Handle OPTIONS for all routes (CORS preflight)
+app.options('*', (req, res) => {
+  res.sendStatus(200)
+})
+
 app.get('/api/health', (_, res) => {
   res.json({ ok: true, timestamp: Date.now() })
 })
