@@ -18,7 +18,7 @@ const useScholarScraper = () => {
   const [progressLogs, setProgressLogs] = useState([]);
   const [downloadReady, setDownloadReady] = useState(false);
   const [scholarName, setScholarName] = useState("");
-  const [scrapeMode, setScrapeMode] = useState("slow");
+  const [scrapeMode, setScrapeMode] = useState("fast");
 
   const milestoneRef = useRef(0);
 
@@ -146,13 +146,7 @@ const useScholarScraper = () => {
         setIsLoading(false);
       }
     },
-    [
-      announceMilestones,
-      delaySeconds,
-      maxPages,
-      profileUrl,
-      pushLog,
-    ]
+    [announceMilestones, delaySeconds, maxPages, profileUrl, pushLog]
   );
 
   const handleDownload = useCallback(() => {
@@ -218,4 +212,3 @@ const useScholarScraper = () => {
 };
 
 export default useScholarScraper;
-

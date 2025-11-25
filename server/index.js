@@ -1,6 +1,7 @@
 import express from "express";
 import cors from "cors";
 import axios from "axios";
+import * as cheerio from "cheerio";
 import {
   getRandomHeaders,
   enforceRequestSpacing,
@@ -8,6 +9,7 @@ import {
   buildPageUrl,
   detectCaptcha,
   parseArticles,
+  delay,
 } from "./scrapeHelpers.js";
 
 const app = express();
