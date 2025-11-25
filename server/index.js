@@ -60,10 +60,10 @@ const enforceRequestSpacing = async (profileUrl) => {
   const key = getRequestKey(profileUrl);
   const lastRequestTime = requestTimings[key] || 0;
   const timeSinceLastRequest = Date.now() - lastRequestTime;
-  
+
   // Enforce minimum 5 seconds between ANY requests to Google Scholar in production
   const minSpacingMs = process.env.VERCEL === "1" ? 5000 : 1000;
-  
+
   if (timeSinceLastRequest < minSpacingMs) {
     const waitTime = minSpacingMs - timeSinceLastRequest;
     console.log(
@@ -73,40 +73,37 @@ const enforceRequestSpacing = async (profileUrl) => {
     );
     await delay(waitTime);
   }
-  
+
   requestTimings[key] = Date.now();
 };
 
 // Retry with exponential backoff for transient failures
-const retryWithBackoff = async (
-  fn,
-  maxRetries = 2,
-  initialDelayMs = 8000
-) => {
+const retryWithBackoff = async (fn, maxRetries = 2, initialDelayMs = 8000) => {
   let lastError;
-  
+
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     try {
       return await fn();
     } catch (error) {
       lastError = error;
-      const isRetryable = error?.response?.status === 429 || error?.response?.status === 403;
-      
+      const isRetryable =
+        error?.response?.status === 429 || error?.response?.status === 403;
+
       if (!isRetryable || attempt === maxRetries) {
         throw error;
       }
-      
+
       // Exponential backoff: 8s, 16s, 32s
       const backoffMs = initialDelayMs * Math.pow(2, attempt);
       console.log(
-        `[retryWithBackoff] Attempt ${attempt + 1} failed with ${error?.response?.status}. Retrying in ${(
-          backoffMs / 1000
-        ).toFixed(1)}s...`
+        `[retryWithBackoff] Attempt ${attempt + 1} failed with ${
+          error?.response?.status
+        }. Retrying in ${(backoffMs / 1000).toFixed(1)}s...`
       );
       await delay(backoffMs);
     }
   }
-  
+
   throw lastError;
 };
 
@@ -171,16 +168,20 @@ const fetchScholarPage = async (profileUrl, start = 0) => {
 
   let response;
   try {
-    response = await retryWithBackoff(async () => {
-      return await axios.get(pageUrl, {
-        headers: getRandomHeaders(pageUrl),
-        timeout: 30000,
-        validateStatus: (status) => status === 200,
-        maxRedirects: 5,
-        httpAgent: undefined,
-        httpsAgent: undefined,
-      });
-    }, 2, 8000); // Max 2 retries, start with 8s backoff
+    response = await retryWithBackoff(
+      async () => {
+        return await axios.get(pageUrl, {
+          headers: getRandomHeaders(pageUrl),
+          timeout: 30000,
+          validateStatus: (status) => status === 200,
+          maxRedirects: 5,
+          httpAgent: undefined,
+          httpsAgent: undefined,
+        });
+      },
+      2,
+      8000
+    ); // Max 2 retries, start with 8s backoff
   } catch (error) {
     const status = error?.response?.status;
     let message;
