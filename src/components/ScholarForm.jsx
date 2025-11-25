@@ -9,7 +9,10 @@ import {
   FileText,
   ExternalLink,
 } from "lucide-react";
-import { SCRAPE_MODES, getRandomExampleUrl } from "../constants/appConstants.js";
+import {
+  SCRAPE_MODES,
+  getRandomExampleUrl,
+} from "../constants/appConstants.js";
 
 const ScholarForm = ({
   profileUrl,
