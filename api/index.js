@@ -1,7 +1,9 @@
-// Vercel serverless function - handles all API routes
-// Routes /api/* requests to the Express app
+// Vercel serverless function - handles all /api/* routes
 import app from '../server/index.js';
 
-// Export the Express app - Vercel will handle routing automatically
-export default app;
+// Wrap Express app for Vercel serverless functions
+export default function handler(req, res) {
+  // Pass request to Express app
+  return app(req, res);
+}
 
