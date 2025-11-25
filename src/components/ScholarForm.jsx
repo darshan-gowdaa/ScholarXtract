@@ -27,6 +27,7 @@ const ScholarForm = ({
   onSetScrapeMode,
   openScholarSearch,
 }) => {
+  // Visual hint per mode keeps the cards easy to scan.
   const ModeIcons = {
     slow: ShieldCheck,
     medium: GaugeCircle,
@@ -35,6 +36,7 @@ const ScholarForm = ({
 
   const activeMode = SCRAPE_MODES[scrapeMode] ?? SCRAPE_MODES.medium;
 
+  // Let users submit from the URL field without hunting for the button.
   const handleUrlKeyDown = (event) => {
     if (event.key !== "Enter" || !hasUrlInput) return;
     event.preventDefault();

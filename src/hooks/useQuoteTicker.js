@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 const useQuoteTicker = (isActive, totalQuotes, interval = 4000) => {
   const [index, setIndex] = useState(0);
 
+  // Spin the quote carousel only while the loader is visible.
   useEffect(() => {
     if (!isActive || !totalQuotes) return undefined;
     const ticker = setInterval(() => {
@@ -12,6 +13,7 @@ const useQuoteTicker = (isActive, totalQuotes, interval = 4000) => {
     return () => clearInterval(ticker);
   }, [isActive, interval, totalQuotes]);
 
+  // Snap back to the first quote after every run.
   useEffect(() => {
     if (!isActive) setIndex(0);
   }, [isActive]);

@@ -39,21 +39,25 @@ const useScholarScraper = () => {
     return years.length ? Math.max(...years) : "—";
   }, [articles]);
 
+  // Tie the configured delay seconds to whichever speed mode is selected.
   useEffect(() => {
     const modeDelay = SCRAPE_MODES[scrapeMode]?.delaySeconds ?? 10;
     setDelaySeconds(modeDelay);
   }, [scrapeMode]);
 
+  // Drop the download flag if the form is cleared.
   useEffect(() => {
     if (!hasUrlInput) {
       setDownloadReady(false);
     }
   }, [hasUrlInput]);
 
+  // Keep only the last few progress messages to avoid noisy UI.
   const pushLog = useCallback((message) => {
     setProgressLogs((prev) => [...prev.slice(-7), message]);
   }, []);
 
+  // Emits a small toast-style log every 5 new records to show momentum.
   const announceMilestones = useCallback((count) => {
     const reached = Math.floor(count / 5);
     if (reached <= milestoneRef.current) return;
@@ -66,6 +70,7 @@ const useScholarScraper = () => {
     setProgressLogs((prev) => [...prev.slice(-7), ...updates]);
   }, []);
 
+  // Make a readable XLSX name even if the scholar name is messy.
   const getDownloadFileName = useCallback(() => {
     const fallback = "scholar_profile_articles";
     if (!scholarName) return `${fallback}.xlsx`;
@@ -79,6 +84,7 @@ const useScholarScraper = () => {
     return `${safe || fallback}-articles.xlsx`;
   }, [scholarName]);
 
+  // Main scrape flow triggered from the form submit.
   const handleScrape = useCallback(
     async (event) => {
       event.preventDefault();
@@ -150,6 +156,7 @@ const useScholarScraper = () => {
     [announceMilestones, delaySeconds, maxPages, profileUrl, pushLog]
   );
 
+  // Export the in-memory articles into a workbook.
   const handleDownload = useCallback(() => {
     if (!articles.length) {
       toast.info("Scrape first, download later.", { ...baseToastConfig });

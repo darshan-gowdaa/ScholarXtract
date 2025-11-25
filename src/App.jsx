@@ -39,6 +39,7 @@ function App() {
     window.open("https://scholar.google.com", "_blank", "noopener,noreferrer");
   };
 
+  // Auto scroll stats into view once download is ready so users see totals.
   useEffect(() => {
     if (downloadReady && statsPanelRef.current) {
       setTimeout(() => {

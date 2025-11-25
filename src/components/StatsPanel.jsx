@@ -18,6 +18,7 @@ const StatsPanel = forwardRef(
   ) => {
     const [showDownloadFlash, setShowDownloadFlash] = useState(false);
 
+    // Blink the download button when new data is ready.
     useEffect(() => {
       if (!downloadReady) {
         setShowDownloadFlash(false);
@@ -66,6 +67,7 @@ const StatsPanel = forwardRef(
                   {totalCitations} citations.
                 </p>
               </div>
+              {/* Button stays hidden until we have a file ready. */}
               {downloadReady && (
                 <button
                   type="button"

@@ -3,6 +3,7 @@ import { useState, useEffect, useRef, useMemo } from "react";
 import { motion as Motion, AnimatePresence } from "framer-motion";
 import { ExternalLink } from "lucide-react";
 
+// Google sometimes returns funky partial links, so normalize once upfront.
 const normalizeScholarLink = (rawLink) => {
   if (!rawLink) return "";
   let cleaned = rawLink.trim();
@@ -32,6 +33,7 @@ const ResultTable = ({ articles }) => {
   const scrollContainerRef = useRef(null);
   const ITEMS_PER_LOAD = 50;
 
+  // Reset pagination anytime a new scholar is loaded.
   useEffect(() => {
     setVisibleCount(50);
   }, [articles.length]);
@@ -41,6 +43,7 @@ const ResultTable = ({ articles }) => {
     [articles, visibleCount]
   );
 
+  // Simple virtual scroll: load more rows as the user nears the bottom.
   useEffect(() => {
     const container = scrollContainerRef.current;
     if (!container) return;

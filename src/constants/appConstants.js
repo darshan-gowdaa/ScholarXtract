@@ -1,10 +1,12 @@
 // src/constants/appConstants.js
+// Prefer env overrides but fall back to localhost for dev.
 export const API_URL =
   import.meta.env.VITE_API_URL ||
   (typeof window !== "undefined" && window.location.hostname === "localhost"
     ? "http://localhost:5050"
     : "");
 
+// A handful of ready URLs keeps onboarding friction low.
 export const EXAMPLE_URLS = [
   {
     name: "V Puneeth",
@@ -45,6 +47,7 @@ export const EXAMPLE_URL = EXAMPLE_URLS[0]?.url || "";
 export const getRandomExampleUrl = () =>
   EXAMPLE_URLS[Math.floor(Math.random() * EXAMPLE_URLS.length)].url;
 
+// Loader quotes rotate via the ticker hook.
 export const QUOTES = [
   {
     author: "Carl Friedrich Gauss",
@@ -109,6 +112,7 @@ export const baseToastConfig = {
 
 export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+// Human readable configs that power the speed cards.
 export const SCRAPE_MODES = {
   slow: {
     label: "Slow mode",

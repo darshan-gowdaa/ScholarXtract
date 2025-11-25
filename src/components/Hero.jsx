@@ -4,9 +4,9 @@ import { Github, ArrowUpRight } from "lucide-react";
 
 const Hero = () => {
   const features = [
-    "Scholar To Excel",
+    "Scholar to Excel",
     "Zero Manual Copy-Paste",
-    "Stealth scraping",
+    "Stealth Scraping",
   ];
 
   const containerVariants = {
@@ -35,8 +35,8 @@ const Hero = () => {
   const badgeHover = {
     backgroundColor: "rgba(255, 255, 255, 0.1)",
     borderColor: "rgba(255, 255, 255, 0.4)",
-    boxShadow: "0 0 15px rgba(255,255,255,0.1)",
-    transition: { duration: 0.3 }
+    boxShadow: "0 0 15px rgba(255,255,255,0.2)",
+    transition: { duration: 0.3 },
   };
 
   return (
@@ -61,7 +61,7 @@ const Hero = () => {
           <Motion.span
             key={index}
             variants={featureVariants}
-            className="inline-flex items-center rounded-full border border-white/15 bg-white/5 backdrop-blur-sm px-3 py-1.5 text-xs sm:text-sm font-medium tracking-wide text-white/80 transition-colors"
+            className="cursor-default inline-flex items-center rounded-full border border-white/15 bg-white/5 backdrop-blur-sm px-3 py-1.5 text-xs sm:text-sm font-medium tracking-wider text-white/80 transition-colors shadow-[0_0_10px_rgba(255,255,255,0.05)]"
             whileHover={badgeHover}
           >
             {feature}
@@ -122,7 +122,7 @@ const Hero = () => {
           href="https://github.com/darshan-gowdaa"
           target="_blank"
           rel="noopener noreferrer"
-          className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-white/5 backdrop-blur-sm text-white/80"
+          className="cursor-pointer flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-white/5 backdrop-blur-sm text-white/80 shadow-[0_0_10px_rgba(255,255,255,0.05)]"
           whileHover={badgeHover}
         >
           <Github className="h-5 w-5" />
@@ -132,10 +132,11 @@ const Hero = () => {
           href="https://github.com/darshan-gowdaa"
           target="_blank"
           rel="noopener noreferrer"
-          className="group flex items-center gap-2 rounded-full border border-white/15 bg-white/5 backdrop-blur-sm px-5 py-2 text-sm font-medium tracking-wide text-white/80 transition-all"
+          className="cursor-pointer group flex items-center gap-2 rounded-full border border-white/15 bg-white/5 backdrop-blur-sm px-5 py-2 text-sm font-medium tracking-wide text-white/80 transition-all shadow-[0_0_10px_rgba(255,255,255,0.05)]"
           whileHover={badgeHover}
         >
-          <span>darshan-gowdaa</span>
+          {/* Added font-mono here for code font style */}
+          <span className="font-mono">darshan-gowdaa</span>
           <ArrowUpRight className="h-3.5 w-3.5 text-white/50 transition-colors duration-300 group-hover:text-white" />
         </Motion.a>
       </Motion.div>

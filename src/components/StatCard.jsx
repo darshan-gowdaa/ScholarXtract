@@ -36,6 +36,7 @@ const RollingNumber = ({ value, title }) => {
   const count = useMotionValue(0);
   const rounded = useTransform(count, (latest) => Math.round(latest));
 
+  // Years don't need commas, counts do.
   const isYear = title?.toLowerCase().includes('year');
 
   useEffect(() => {

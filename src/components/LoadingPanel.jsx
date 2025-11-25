@@ -35,6 +35,7 @@ const LoadingPanel = ({ quote, progressLogs = [], onCancel }) => (
         Rotating user agents, pacing requests, accumulate live.
       </p>
 
+      {/* Show live scrape logs so folks trust the background work. */}
       {progressLogs.length > 0 && (
         <Motion.div
           initial={{ height: 0, opacity: 0 }}
@@ -62,6 +63,7 @@ const LoadingPanel = ({ quote, progressLogs = [], onCancel }) => (
         </Motion.div>
       )}
 
+      {/* Light quote keeps the wait from feeling dead. */}
       {quote && (
         <Motion.blockquote
           initial={{ scale: 0.95, opacity: 0 }}
