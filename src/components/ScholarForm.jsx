@@ -113,7 +113,9 @@ const ScholarForm = ({
       </div>
       <p className="mt-2 text-xs sm:text-sm text-white/60">
         Paste the profile link just like Google search. Example:{" "}
-        <span className="font-mono text-white/80 text-xs break-all">{exampleUrl}</span>
+        <span className="font-mono text-white/80 text-xs break-all">
+          {exampleUrl}
+        </span>
       </p>
 
       <div className="mt-4 sm:mt-6">
@@ -152,7 +154,9 @@ const ScholarForm = ({
                       {config.label}
                     </span>
                   </div>
-                  <p className="text-xs sm:text-sm text-white/70">{config.subtitle}</p>
+                  <p className="text-xs sm:text-sm text-white/70">
+                    {config.subtitle}
+                  </p>
                   <p className="text-xs text-white/50">
                     {config.delaySeconds}s pause
                   </p>
@@ -160,7 +164,9 @@ const ScholarForm = ({
               );
             })}
           </div>
-          <p className="mt-2 sm:mt-3 text-xs sm:text-sm text-white/60">{activeMode.helper}</p>
+          <p className="mt-2 sm:mt-3 text-xs sm:text-sm text-white/60">
+            {activeMode.helper}
+          </p>
         </div>
       </div>
     </Motion.form>

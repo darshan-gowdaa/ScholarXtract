@@ -1,7 +1,9 @@
+import dotenv from "dotenv";
 import express from "express";
 import cors from "cors";
-import axios from "axios";
 import * as cheerio from "cheerio";
+
+dotenv.config();
 import {
   getRandomHeaders,
   enforceRequestSpacing,
