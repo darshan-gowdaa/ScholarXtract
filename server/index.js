@@ -164,6 +164,15 @@ app.options("*", (req, res) => {
   res.sendStatus(200);
 });
 
+// Middleware to normalize paths for Vercel serverless
+// In Vercel, /api/* routes to api/index.js, and the path still includes /api/
+// So we need routes with /api/ prefix - they should work as-is
+// But add logging to debug path issues
+app.use((req, res, next) => {
+  console.log(`[${req.method}] ${req.path} - Original URL: ${req.url}`);
+  next();
+});
+
 app.get("/api/health", (_, res) => {
   res.json({ ok: true, timestamp: Date.now() });
 });
@@ -197,11 +206,9 @@ app.post("/api/scrape", async (req, res) => {
     });
   } catch (error) {
     const status = error.code === "CAPTCHA" ? 429 : 500;
-    res
-      .status(status)
-      .json({
-        message: error.message || "Unable to complete scraping right now.",
-      });
+    res.status(status).json({
+      message: error.message || "Unable to complete scraping right now.",
+    });
   }
 });
 
@@ -221,11 +228,9 @@ app.post("/api/scrape/page", async (req, res) => {
     res.json(page);
   } catch (error) {
     const status = error.code === "CAPTCHA" ? 429 : 500;
-    res
-      .status(status)
-      .json({
-        message: error.message || "Unable to complete scraping right now.",
-      });
+    res.status(status).json({
+      message: error.message || "Unable to complete scraping right now.",
+    });
   }
 });
 
