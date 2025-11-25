@@ -99,7 +99,7 @@ const parseArticles = ($) => {
 
 const fetchScholarPage = async (profileUrl, start = 0) => {
   const pageUrl = buildPageUrl(profileUrl, start);
-  
+
   // Add delay before request to avoid rate limiting
   if (process.env.VERCEL === "1") {
     const preRequestDelay = Math.random() * 2000 + 1000; // 1-3 seconds in production
@@ -214,9 +214,11 @@ const scrapeScholarProfile = async (profileUrl, maxPages, delayRange) => {
       const maxDelayOffset = isProduction ? delayRange[1] + 5 : delayRange[1]; // Add 5s buffer in production
       const waitSeconds =
         baseDelay + Math.random() * Math.max(maxDelayOffset - baseDelay, 0);
-      
+
       console.log(
-        `[scrapeScholarProfile] Waiting ${waitSeconds.toFixed(1)}s before page ${page + 2}/${maxPages} (production: ${isProduction})`
+        `[scrapeScholarProfile] Waiting ${waitSeconds.toFixed(
+          1
+        )}s before page ${page + 2}/${maxPages} (production: ${isProduction})`
       );
       await delay(waitSeconds * 1000);
     }
