@@ -44,6 +44,72 @@ const getRandomHeaders = (referer = "https://scholar.google.com/") => ({
   "Sec-Ch-Ua-Platform": '"Windows"',
 });
 
+// Track request timing per IP/endpoint to avoid rate limiting
+const requestTimings = {};
+
+const getRequestKey = (profileUrl) => {
+  try {
+    const url = new URL(profileUrl);
+    return url.hostname;
+  } catch {
+    return "unknown";
+  }
+};
+
+const enforceRequestSpacing = async (profileUrl) => {
+  const key = getRequestKey(profileUrl);
+  const lastRequestTime = requestTimings[key] || 0;
+  const timeSinceLastRequest = Date.now() - lastRequestTime;
+  
+  // Enforce minimum 5 seconds between ANY requests to Google Scholar in production
+  const minSpacingMs = process.env.VERCEL === "1" ? 5000 : 1000;
+  
+  if (timeSinceLastRequest < minSpacingMs) {
+    const waitTime = minSpacingMs - timeSinceLastRequest;
+    console.log(
+      `[enforceRequestSpacing] Waiting ${(waitTime / 1000).toFixed(
+        1
+      )}s before next request (production: ${process.env.VERCEL === "1"})`
+    );
+    await delay(waitTime);
+  }
+  
+  requestTimings[key] = Date.now();
+};
+
+// Retry with exponential backoff for transient failures
+const retryWithBackoff = async (
+  fn,
+  maxRetries = 2,
+  initialDelayMs = 8000
+) => {
+  let lastError;
+  
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      return await fn();
+    } catch (error) {
+      lastError = error;
+      const isRetryable = error?.response?.status === 429 || error?.response?.status === 403;
+      
+      if (!isRetryable || attempt === maxRetries) {
+        throw error;
+      }
+      
+      // Exponential backoff: 8s, 16s, 32s
+      const backoffMs = initialDelayMs * Math.pow(2, attempt);
+      console.log(
+        `[retryWithBackoff] Attempt ${attempt + 1} failed with ${error?.response?.status}. Retrying in ${(
+          backoffMs / 1000
+        ).toFixed(1)}s...`
+      );
+      await delay(backoffMs);
+    }
+  }
+  
+  throw lastError;
+};
+
 const buildPageUrl = (profileUrl, start) => {
   let url = profileUrl
     .replace(/[&?]cstart=\d+/g, "")
@@ -100,22 +166,21 @@ const parseArticles = ($) => {
 const fetchScholarPage = async (profileUrl, start = 0) => {
   const pageUrl = buildPageUrl(profileUrl, start);
 
-  // Add delay before request to avoid rate limiting
-  if (process.env.VERCEL === "1") {
-    const preRequestDelay = Math.random() * 2000 + 1000; // 1-3 seconds in production
-    await delay(preRequestDelay);
-  }
+  // Enforce request spacing BEFORE making the request
+  await enforceRequestSpacing(profileUrl);
 
   let response;
   try {
-    response = await axios.get(pageUrl, {
-      headers: getRandomHeaders(pageUrl),
-      timeout: 30000,
-      validateStatus: (status) => status === 200,
-      maxRedirects: 5,
-      httpAgent: undefined,
-      httpsAgent: undefined,
-    });
+    response = await retryWithBackoff(async () => {
+      return await axios.get(pageUrl, {
+        headers: getRandomHeaders(pageUrl),
+        timeout: 30000,
+        validateStatus: (status) => status === 200,
+        maxRedirects: 5,
+        httpAgent: undefined,
+        httpsAgent: undefined,
+      });
+    }, 2, 8000); // Max 2 retries, start with 8s backoff
   } catch (error) {
     const status = error?.response?.status;
     let message;
@@ -124,10 +189,10 @@ const fetchScholarPage = async (profileUrl, start = 0) => {
     if (status === 403) {
       if (process.env.VERCEL === "1") {
         message =
-          "Google Scholar is blocking this request (likely due to serverless environment). The app works in local development mode. Consider: 1) Adding delays between requests 2) Using a proxy service 3) Requesting a higher rate limit from Google Scholar";
+          "Google Scholar is blocking requests from this serverless environment. Try waiting a few minutes before retrying. The application works best when run locally. Consider using a proxy service for production scraping.";
       } else {
         message =
-          "Google Scholar is blocking automated requests. This is common from serverless environments. Try again later or run locally.";
+          "Google Scholar is blocking automated requests. Try again in a few minutes.";
       }
       code = "BLOCKED";
     } else if (status === 429) {
@@ -205,15 +270,13 @@ const scrapeScholarProfile = async (profileUrl, maxPages, delayRange) => {
     if (!hasMore) break;
     start = nextStart;
 
-    // Add delay between pages (increased in production)
+    // Add AGGRESSIVE delays between pages in production
     if (page < maxPages - 1 && delayRange[1] > 0) {
       const isProduction = process.env.VERCEL === "1";
-      const baseDelay = isProduction
-        ? Math.max(delayRange[0], 3) // Minimum 3s in production
-        : delayRange[0];
-      const maxDelayOffset = isProduction ? delayRange[1] + 5 : delayRange[1]; // Add 5s buffer in production
-      const waitSeconds =
-        baseDelay + Math.random() * Math.max(maxDelayOffset - baseDelay, 0);
+      // Production: 20-30s, Local: 10-15s
+      const baseDelay = isProduction ? 20 : 10;
+      const maxDelay = isProduction ? 30 : 15;
+      const waitSeconds = baseDelay + Math.random() * (maxDelay - baseDelay);
 
       console.log(
         `[scrapeScholarProfile] Waiting ${waitSeconds.toFixed(
@@ -256,12 +319,8 @@ app.post("/api/scrape", async (req, res) => {
   }
 
   const safePages = Math.min(Number(maxPages) || 5, MAX_PAGES);
-  // Enforce longer delays in production
-  const isProduction = process.env.VERCEL === "1";
-  const minDelay = isProduction
-    ? Math.max(Number(delaySeconds) || 15, 15) // Minimum 15s in production
-    : Math.max(Number(delaySeconds) || 10, 5);
-  const delayRange = [minDelay, minDelay + 5];
+  // Unused in new approach (handled by enforceRequestSpacing)
+  const delayRange = [0, 0];
 
   try {
     const { articles, profileName } = await scrapeScholarProfile(
