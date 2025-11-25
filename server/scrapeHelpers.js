@@ -110,11 +110,11 @@ export const parseArticles = ($) => {
   return articles;
 };
 
-export const fetchWithScraperAPI = async (pageUrl) => {
+export const fetchWithWebScrapingAPI = async (pageUrl) => {
   const key = process.env.WEB_SCRAPING_API_KEY;
   if (!key) {
     const err = new Error(
-      "WebScrapingAPI key not configured. Set WEB_SCRAPING_API_KEY environment variable."
+      "WebScrapingAPI key not configured. Set WEB_SCRAPING_API_KEY environment variable in Vercel production settings."
     );
     err.code = "NO_PROXY_KEY";
     throw err;
@@ -129,10 +129,43 @@ export const fetchWithScraperAPI = async (pageUrl) => {
 
   // webscrapingapi endpoint
   const endpoint = "https://api.webscrapingapi.com/v1";
-  const response = await axios.get(endpoint, {
-    params: payload,
-    timeout: 60000,
-    validateStatus: (s) => s === 200,
-  });
-  return response;
+  try {
+    const response = await axios.get(endpoint, {
+      params: payload,
+      timeout: 60000,
+      validateStatus: () => true, // Accept all statuses; handle errors manually
+    });
+
+    // Check if the response was successful (2xx)
+    if (response.status >= 200 && response.status < 300) {
+      return response;
+    }
+
+    // Handle non-2xx responses
+    const status = response.status;
+    const body = response.data;
+    const message = body && typeof body === "object"
+      ? JSON.stringify(body)
+      : `HTTP ${status}`;
+    const e = new Error(`WebScrapingAPI error (${status}): ${message}`);
+    e.code = "PROXY_ERROR";
+    e.statusCode = status;
+    e.proxyBody = body;
+    throw e;
+  } catch (err) {
+    // If already a custom error, rethrow it
+    if (err.code === "PROXY_ERROR") throw err;
+    
+    // Handle axios/network errors
+    const status = err?.response?.status;
+    const body = err?.response?.data;
+    const message = body && typeof body === "object"
+      ? JSON.stringify(body)
+      : err.message || "Proxy request failed";
+    const e = new Error(`WebScrapingAPI error (${status || "network error"}): ${message}`);
+    e.code = "PROXY_ERROR";
+    e.statusCode = status || 502;
+    e.proxyBody = body;
+    throw e;
+  }
 };

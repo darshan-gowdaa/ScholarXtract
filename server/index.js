@@ -5,7 +5,7 @@ import * as cheerio from "cheerio";
 import {
   getRandomHeaders,
   enforceRequestSpacing,
-  fetchWithScraperAPI,
+  fetchWithWebScrapingAPI,
   buildPageUrl,
   detectCaptcha,
   parseArticles,
@@ -22,10 +22,10 @@ const fetchScholarPage = async (profileUrl, start = 0) => {
 
   let response;
   try {
-    response = await fetchWithScraperAPI(pageUrl);
-    console.log(`[fetchScholarPage] Successfully fetched via ScraperAPI: ${pageUrl.substring(0, 60)}...`);
+    response = await fetchWithWebScrapingAPI(pageUrl);
+    console.log(`[fetchScholarPage] Successfully fetched via WebScrapingAPI: ${pageUrl.substring(0, 60)}...`);
   } catch (error) {
-    console.error("[fetchScholarPage] ScraperAPI request failed", JSON.stringify({
+    console.error("[fetchScholarPage] WebScrapingAPI request failed", JSON.stringify({
       pageUrl, status: error?.response?.status, error: error?.message, code: error?.code
     }));
     throw error;
@@ -81,25 +81,36 @@ const scrapeScholarProfile = async (profileUrl, maxPages) => {
 };
 
 const mapErrorStatus = (error) => {
+  if (error.code === "NO_PROXY_KEY") return 500; // Server error: missing config
   if (error.code === "CAPTCHA" || error.code === "THROTTLED") return 429;
   if (error.code === "BLOCKED") return 403;
   if (error.code === "UNAVAILABLE") return 503;
+  if (error.code === "PROXY_ERROR") return 503; // Service unavailable from proxy
   return error.statusCode || 500;
 };
 
 const enhanceErrorMessage = (error, status) => {
-  if (status !== 403 || process.env.VERCEL !== "1") return error.message;
-  if (error.usedProxyAttempt) return "Google Scholar blocked both direct and proxy attempts. This is a temporary ban - please try again in 30-60 minutes.";
-  if (!process.env.WEB_SCRAPING_API_KEY) return "Google Scholar is blocking this Vercel IP. To fix this, set the WEB_SCRAPING_API_KEY environment variable to enable proxy scraping.";
-  return "Google Scholar is blocking requests. Proxy is configured but being rate-limited. Try again in a few minutes.";
+  if (error.code === "NO_PROXY_KEY") {
+    return "Server configuration error: WebScrapingAPI key is not set. Contact the administrator.";
+  }
+  if (status === 403 && process.env.VERCEL === "1") {
+    return "Google Scholar blocked this request. Try again in a few minutes or switch to a different network.";
+  }
+  if (error.code === "PROXY_ERROR") {
+    return "Proxy service temporarily unavailable. Please try again in a moment.";
+  }
+  return error.message || "Unable to fetch profile data right now.";
 };
 
 const handleScraperError = (endpoint, error, res) => {
   const status = mapErrorStatus(error);
   const message = enhanceErrorMessage(error, status);
-  console.error(`[${endpoint}] failed`, JSON.stringify({
-    status, code: error?.code, message: error?.message, stack: error?.stack
-  }));
+  console.error(`[${endpoint}] failed with status ${status}`, JSON.stringify({
+    code: error?.code,
+    message: error?.message,
+    statusCode: error?.statusCode,
+    proxyBody: error?.proxyBody,
+  }, null, 2));
   res.status(status).json({ message, code: error.code || "UNKNOWN" });
 };
 

@@ -15,7 +15,7 @@ export const EXAMPLE_URLS = [
 
 export const EXAMPLE_URL = EXAMPLE_URLS[0]?.url || "";
 
-export const getRandomExampleUrl = () => EXAMPLE_URLS[Math.floor(Math.random() * EXAMPLE_URLS.length)];
+export const getRandomExampleUrl = () => EXAMPLE_URLS[Math.floor(Math.random() * EXAMPLE_URLS.length)].url;
 
 export const QUOTES = [
   { author: "Carl Friedrich Gauss", text: "Mathematics is the queen of the sciences." },
