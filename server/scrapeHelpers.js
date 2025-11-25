@@ -129,7 +129,7 @@ export const fetchWithWebScrapingAPI = async (pageUrl, retries = 3) => {
 
   // webscrapingapi endpoint
   const endpoint = "https://api.webscrapingapi.com/v1";
-  
+
   for (let attempt = 0; attempt < retries; attempt++) {
     try {
       const response = await axios.get(endpoint, {
@@ -144,9 +144,18 @@ export const fetchWithWebScrapingAPI = async (pageUrl, retries = 3) => {
       }
 
       // Handle rate limiting and service unavailable with retry
-      if ((response.status === 429 || response.status === 503) && attempt < retries - 1) {
+      if (
+        (response.status === 429 || response.status === 503) &&
+        attempt < retries - 1
+      ) {
         const waitMs = Math.pow(2, attempt) * 1000 + Math.random() * 500; // Exponential backoff
-        console.log(`[fetchWithWebScrapingAPI] Got ${response.status}, retrying in ${waitMs.toFixed(0)}ms (attempt ${attempt + 1}/${retries})`);
+        console.log(
+          `[fetchWithWebScrapingAPI] Got ${
+            response.status
+          }, retrying in ${waitMs.toFixed(0)}ms (attempt ${
+            attempt + 1
+          }/${retries})`
+        );
         await delay(waitMs);
         continue; // Retry
       }
@@ -165,9 +174,17 @@ export const fetchWithWebScrapingAPI = async (pageUrl, retries = 3) => {
       throw e;
     } catch (err) {
       // If already a custom error, check if we should retry
-      if (err.code === "PROXY_ERROR" && (err.statusCode === 429 || err.statusCode === 503) && attempt < retries - 1) {
+      if (
+        err.code === "PROXY_ERROR" &&
+        (err.statusCode === 429 || err.statusCode === 503) &&
+        attempt < retries - 1
+      ) {
         const waitMs = Math.pow(2, attempt) * 1000 + Math.random() * 500;
-        console.log(`[fetchWithWebScrapingAPI] Retrying after error: ${err.message} (attempt ${attempt + 1}/${retries})`);
+        console.log(
+          `[fetchWithWebScrapingAPI] Retrying after error: ${
+            err.message
+          } (attempt ${attempt + 1}/${retries})`
+        );
         await delay(waitMs);
         continue;
       }
@@ -175,9 +192,18 @@ export const fetchWithWebScrapingAPI = async (pageUrl, retries = 3) => {
       if (err.code === "PROXY_ERROR") throw err;
 
       // Handle axios/network errors - retry on network issues
-      if (attempt < retries - 1 && (err.code === "ECONNREFUSED" || err.code === "ETIMEDOUT" || err.code === "ENOTFOUND")) {
+      if (
+        attempt < retries - 1 &&
+        (err.code === "ECONNREFUSED" ||
+          err.code === "ETIMEDOUT" ||
+          err.code === "ENOTFOUND")
+      ) {
         const waitMs = Math.pow(2, attempt) * 1000 + Math.random() * 500;
-        console.log(`[fetchWithWebScrapingAPI] Network error, retrying in ${waitMs.toFixed(0)}ms: ${err.code}`);
+        console.log(
+          `[fetchWithWebScrapingAPI] Network error, retrying in ${waitMs.toFixed(
+            0
+          )}ms: ${err.code}`
+        );
         await delay(waitMs);
         continue;
       }

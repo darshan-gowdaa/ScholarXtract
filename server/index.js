@@ -210,14 +210,12 @@ app.post("/api/scrape/page", async (req, res) => {
 
 app.use((req, res) => {
   console.log("Unhandled route:", req.method, req.path, req.url);
-  res
-    .status(404)
-    .json({
-      error: "Route not found",
-      method: req.method,
-      path: req.path,
-      url: req.url,
-    });
+  res.status(404).json({
+    error: "Route not found",
+    method: req.method,
+    path: req.path,
+    url: req.url,
+  });
 });
 
 export default app;
