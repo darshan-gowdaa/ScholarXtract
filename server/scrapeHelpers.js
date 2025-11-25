@@ -110,7 +110,7 @@ export const parseArticles = ($) => {
   return articles;
 };
 
-export const fetchWithWebScrapingAPI = async (pageUrl) => {
+export const fetchWithWebScrapingAPI = async (pageUrl, retries = 3) => {
   const key = process.env.WEB_SCRAPING_API_KEY;
   if (!key) {
     const err = new Error(
@@ -129,47 +129,79 @@ export const fetchWithWebScrapingAPI = async (pageUrl) => {
 
   // webscrapingapi endpoint
   const endpoint = "https://api.webscrapingapi.com/v1";
-  try {
-    const response = await axios.get(endpoint, {
-      params: payload,
-      timeout: 60000,
-      validateStatus: () => true, // Accept all statuses; handle errors manually
-    });
+  
+  for (let attempt = 0; attempt < retries; attempt++) {
+    try {
+      const response = await axios.get(endpoint, {
+        params: payload,
+        timeout: 60000,
+        validateStatus: () => true, // Accept all statuses; handle errors manually
+      });
 
-    // Check if the response was successful (2xx)
-    if (response.status >= 200 && response.status < 300) {
-      return response;
+      // Check if the response was successful (2xx)
+      if (response.status >= 200 && response.status < 300) {
+        return response;
+      }
+
+      // Handle rate limiting and service unavailable with retry
+      if ((response.status === 429 || response.status === 503) && attempt < retries - 1) {
+        const waitMs = Math.pow(2, attempt) * 1000 + Math.random() * 500; // Exponential backoff
+        console.log(`[fetchWithWebScrapingAPI] Got ${response.status}, retrying in ${waitMs.toFixed(0)}ms (attempt ${attempt + 1}/${retries})`);
+        await delay(waitMs);
+        continue; // Retry
+      }
+
+      // Handle non-2xx responses
+      const status = response.status;
+      const body = response.data;
+      const message =
+        body && typeof body === "object"
+          ? JSON.stringify(body)
+          : `HTTP ${status}`;
+      const e = new Error(`WebScrapingAPI error (${status}): ${message}`);
+      e.code = "PROXY_ERROR";
+      e.statusCode = status;
+      e.proxyBody = body;
+      throw e;
+    } catch (err) {
+      // If already a custom error, check if we should retry
+      if (err.code === "PROXY_ERROR" && (err.statusCode === 429 || err.statusCode === 503) && attempt < retries - 1) {
+        const waitMs = Math.pow(2, attempt) * 1000 + Math.random() * 500;
+        console.log(`[fetchWithWebScrapingAPI] Retrying after error: ${err.message} (attempt ${attempt + 1}/${retries})`);
+        await delay(waitMs);
+        continue;
+      }
+
+      if (err.code === "PROXY_ERROR") throw err;
+
+      // Handle axios/network errors - retry on network issues
+      if (attempt < retries - 1 && (err.code === "ECONNREFUSED" || err.code === "ETIMEDOUT" || err.code === "ENOTFOUND")) {
+        const waitMs = Math.pow(2, attempt) * 1000 + Math.random() * 500;
+        console.log(`[fetchWithWebScrapingAPI] Network error, retrying in ${waitMs.toFixed(0)}ms: ${err.code}`);
+        await delay(waitMs);
+        continue;
+      }
+
+      // Non-retryable error
+      const status = err?.response?.status;
+      const body = err?.response?.data;
+      const message =
+        body && typeof body === "object"
+          ? JSON.stringify(body)
+          : err.message || "Proxy request failed";
+      const e = new Error(
+        `WebScrapingAPI error (${status || "network error"}): ${message}`
+      );
+      e.code = "PROXY_ERROR";
+      e.statusCode = status || 502;
+      e.proxyBody = body;
+      throw e;
     }
-
-    // Handle non-2xx responses
-    const status = response.status;
-    const body = response.data;
-    const message =
-      body && typeof body === "object"
-        ? JSON.stringify(body)
-        : `HTTP ${status}`;
-    const e = new Error(`WebScrapingAPI error (${status}): ${message}`);
-    e.code = "PROXY_ERROR";
-    e.statusCode = status;
-    e.proxyBody = body;
-    throw e;
-  } catch (err) {
-    // If already a custom error, rethrow it
-    if (err.code === "PROXY_ERROR") throw err;
-
-    // Handle axios/network errors
-    const status = err?.response?.status;
-    const body = err?.response?.data;
-    const message =
-      body && typeof body === "object"
-        ? JSON.stringify(body)
-        : err.message || "Proxy request failed";
-    const e = new Error(
-      `WebScrapingAPI error (${status || "network error"}): ${message}`
-    );
-    e.code = "PROXY_ERROR";
-    e.statusCode = status || 502;
-    e.proxyBody = body;
-    throw e;
   }
+
+  // All retries exhausted
+  const e = new Error("WebScrapingAPI unavailable after multiple retries");
+  e.code = "PROXY_ERROR";
+  e.statusCode = 503;
+  throw e;
 };

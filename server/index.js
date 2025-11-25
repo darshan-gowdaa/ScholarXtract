@@ -116,11 +116,14 @@ const enhanceErrorMessage = (error, status) => {
   if (error.code === "NO_PROXY_KEY") {
     return "Server configuration error: WebScrapingAPI key is not set. Contact the administrator.";
   }
-  if (status === 403 && process.env.VERCEL === "1") {
-    return "Google Scholar blocked this request. Try again in a few minutes or switch to a different network.";
+  if (error.code === "PROXY_ERROR" && error.statusCode === 503) {
+    return "Proxy service is temporarily overloaded. This usually resolves quickly. Please try again in 10-15 seconds.";
   }
   if (error.code === "PROXY_ERROR") {
     return "Proxy service temporarily unavailable. Please try again in a moment.";
+  }
+  if (status === 403 && process.env.VERCEL === "1") {
+    return "Google Scholar blocked this request. Try again in a few minutes or switch to a different network.";
   }
   return error.message || "Unable to fetch profile data right now.";
 };
