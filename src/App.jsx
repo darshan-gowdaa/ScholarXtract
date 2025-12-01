@@ -22,6 +22,7 @@ const ResultTable = lazy(() => import("./components/ResultTable.jsx"));
 const LoadingPanel = lazy(() => import("./components/LoadingPanel.jsx"));
 const ScholarForm = lazy(() => import("./components/ScholarForm.jsx"));
 const StatsPanel = lazy(() => import("./components/StatsPanel.jsx"));
+import { SpeedInsights } from "@vercel/speed-insights/react"
 import {
   EXAMPLE_URL,
   QUOTES,
