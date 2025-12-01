@@ -75,7 +75,7 @@ function App() {
     );
   }, [articles, activeYearFilter]);
 
-  // Auto scroll stats into view once download is ready so users see totals.
+  // Auto scroll to stats when download is completed
   useEffect(() => {
     if (downloadReady && statsPanelRef.current) {
       setTimeout(() => {
@@ -90,7 +90,7 @@ function App() {
   return (
     <div className="min-h-screen bg-ink bg-hero-gradient text-white">
       <main className="mx-auto flex w-full max-w-6xl flex-col gap-4 sm:gap-8 px-3 sm:px-4 pb-12 sm:pb-16 pt-6 sm:pt-10 md:pt-12">
-        <Suspense fallback={<HeroSkeleton />}> 
+        <Suspense fallback={<HeroSkeleton />}>
           <Hero activeView={activeView} onChangeView={setActiveView} />
         </Suspense>
 
@@ -144,7 +144,10 @@ function App() {
 
       {isLoading && (
         <Suspense fallback={<LoadingSkeleton />}>
-          <LoadingPanel quote={QUOTES[quoteIndex]} progressLogs={progressLogs} />
+          <LoadingPanel
+            quote={QUOTES[quoteIndex]}
+            progressLogs={progressLogs}
+          />
         </Suspense>
       )}
 

@@ -3,7 +3,12 @@ import { useCallback, useMemo, useState } from "react";
 import { toast } from "react-toastify";
 import { read, utils, writeFileXLSX } from "xlsx";
 
-import { API_URL, SCRAPE_MODES, sleep, baseToastConfig } from "../constants/appConstants.js";
+import {
+  API_URL,
+  SCRAPE_MODES,
+  sleep,
+  baseToastConfig,
+} from "../constants/appConstants.js";
 
 const SUPPORTED_EXTENSIONS = /\.(xlsx|xls|csv)$/i;
 const MAX_BATCH_LINKS = 25;
@@ -270,9 +275,12 @@ const useBulkScholarQueue = (scrapeMode) => {
         text: "Batch finished, but all profiles failed to scrape. Hover individual rows to see their error messages.",
       });
       try {
-        toast.error("Batch finished but no profiles were successfully scraped.", {
-          ...baseToastConfig,
-        });
+        toast.error(
+          "Batch finished but no profiles were successfully scraped.",
+          {
+            ...baseToastConfig,
+          }
+        );
       } catch (e) {}
     }
   }, [batchJobs, isBatchRunning, scrapeMode]);
