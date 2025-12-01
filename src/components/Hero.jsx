@@ -47,7 +47,7 @@ const Hero = ({ activeView, onChangeView }) => {
       </Motion.div>
 
       <Motion.div
-        className="flex flex-wrap items-center justify-center gap-3 mx-auto max-w-2xl"
+        className="flex flex-wrap items-center justify-center gap-3 mx-auto max-w-2xl pt-1 pb-2"
         variants={containerVariants}
         initial="hidden"
         animate="visible"
@@ -74,7 +74,7 @@ const Hero = ({ activeView, onChangeView }) => {
       </Motion.div>
 
       <Motion.h1
-        className="mt-4 sm:mt-6 text-2xl sm:text-3xl md:text-4xl lg:text-5xl xl:text-6xl font-semibold leading-tight text-white px-2"
+        className="mt-2 sm:mt-4 text-2xl sm:text-3xl md:text-4xl lg:text-5xl xl:text-6xl font-semibold leading-tight text-white px-2"
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{
@@ -160,27 +160,27 @@ const Hero = ({ activeView, onChangeView }) => {
         </Motion.div>
       </Motion.div>
 
-      {/* Static sparkles: avoid random calls in render to keep React pure. */}
+      {/* Faster, brighter sparkles */}
       {Array.from({ length: 8 }).map((_, index) => (
         <Motion.div
           key={`spark-${index}`}
-          className="absolute w-1 h-1 bg-white rounded-full opacity-70 shadow-[0_0_8px_rgba(255,255,255,0.8)]"
-          initial={{ opacity: 0, scale: 0.8, y: 0, x: 0 }}
+          className="absolute w-1.5 h-1.5 bg-white rounded-full shadow-[0_0_12px_rgba(255,255,255,0.9)]"
+          initial={{ opacity: 0, scale: 0.5, y: 0, x: 0 }}
           animate={{
             opacity: [0, 1, 0],
-            scale: [0.8, 1, 0.8],
-            y: [0, -14, 0],
-            x: [0, 8, 0],
+            scale: [0.5, 1.2, 0.5],
+            y: [0, -25, -5],
+            x: [0, index % 2 === 0 ? 10 : -10, 0],
           }}
           transition={{
-            duration: 8,
+            duration: 4,
             repeat: Infinity,
-            delay: index * 0.4,
+            delay: index * 0.3,
             ease: "easeInOut",
           }}
           style={{
-            left: `${20 + index * 8}%`,
-            top: `${65 + (index % 3) * 6}%`,
+            left: `${15 + index * 9}%`,
+            top: `${60 + (index % 3) * 8}%`,
           }}
         />
       ))}

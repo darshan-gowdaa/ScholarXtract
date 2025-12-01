@@ -267,13 +267,6 @@ const useBulkScholarQueue = (scrapeMode) => {
         type: "success",
         text: "Batch complete. You can inspect the profiles below or download the combined Excel workbook.",
       });
-      try {
-        toast.success("Download completed.", {
-          ...baseToastConfig,
-        });
-      } catch (e) {
-        /* ignore toast errors in non-UI contexts */
-      }
     } else {
       setBannerMessage({
         type: "error",
