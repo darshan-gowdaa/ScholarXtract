@@ -142,8 +142,6 @@ const BulkModePage = ({ bulkQueue }) => {
     );
   }, [articlesForView, activeYearFilter]);
 
-  const quote = QUOTES[0];
-
   useEffect(() => {
     const handleClickOutside = (event) => {
       if (profileMenuRef.current && !profileMenuRef.current.contains(event.target)) {
@@ -359,7 +357,7 @@ const BulkModePage = ({ bulkQueue }) => {
 
       {isBatchRunning && isLoadingVisible && (
         <LoadingPanel
-          quote={quote}
+          quotes={QUOTES}
           progressLogs={[
             totalJobs
               ? `[${completedJobs}/${totalJobs}] Batch scrape in progress…`

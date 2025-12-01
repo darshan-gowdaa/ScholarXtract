@@ -1,8 +1,9 @@
 // src/components/Hero.jsx
+import { useEffect } from "react";
 import { motion as Motion } from "framer-motion";
 import { Github, ArrowUpRight } from "lucide-react";
 
-const Hero = ({ activeView, onChangeView }) => {
+const Hero = ({ activeView, onChangeView, onReady }) => {
   const modes = [
     {
       key: "single",
@@ -33,6 +34,11 @@ const Hero = ({ activeView, onChangeView }) => {
     boxShadow: "0 0 15px rgba(255,255,255,0.2)",
     transition: { duration: 0.3 },
   };
+
+  // Notify parent once the hero has mounted so it can reveal the rest of the UI.
+  useEffect(() => {
+    if (onReady) onReady();
+  }, [onReady]);
 
   return (
     <section className="relative text-center px-4 sm:px-6 pt-0 pb-0 overflow-hidden">

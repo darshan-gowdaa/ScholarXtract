@@ -32,7 +32,6 @@ import {
   SCRAPE_MODES,
   baseToastConfig,
 } from "./constants/appConstants.js";
-import useQuoteTicker from "./hooks/useQuoteTicker.js";
 import useScholarScraper from "./hooks/useScholarScraper.js";
 import useBulkScholarQueue from "./hooks/useBulkScholarQueue.js";
 
@@ -42,6 +41,7 @@ function App() {
   const statsPanelRef = useRef(null);
   const [activeYearFilter, setActiveYearFilter] = useState(null);
   const [activeView, setActiveView] = useState("single"); // "single" | "bulk"
+  const [heroReady, setHeroReady] = useState(false);
   const {
     state: {
       profileUrl,
@@ -59,7 +59,6 @@ function App() {
     actions: { handleScrape, handleDownload },
   } = useScholarScraper();
 
-  const quoteIndex = useQuoteTicker(isLoading, QUOTES.length);
   const bulkQueue = useBulkScholarQueue("fast");
   const handleSingleScrape = useCallback(
     (event) => {
@@ -95,10 +94,15 @@ function App() {
     <div className="min-h-screen bg-ink bg-hero-gradient text-white">
       <main className="mx-auto flex w-full max-w-6xl flex-col gap-4 sm:gap-8 px-3 sm:px-4 pb-12 sm:pb-16 pt-6 sm:pt-10 md:pt-12">
         <Suspense fallback={<HeroSkeleton />}>
-          <Hero activeView={activeView} onChangeView={setActiveView} />
+          <Hero
+            activeView={activeView}
+            onChangeView={setActiveView}
+            onReady={() => setHeroReady(true)}
+          />
         </Suspense>
 
-        {activeView === "single" ? (
+        {heroReady &&
+        activeView === "single" ? (
           <Suspense fallback={<InterfaceSkeleton />}>
             <ScholarForm
               profileUrl={profileUrl}
@@ -137,20 +141,20 @@ function App() {
               onClearYearFilter={() => setActiveYearFilter(null)}
             />
           </Suspense>
-        ) : (
+        ) : heroReady ? (
           <Suspense fallback={<BulkSkeleton />}>
             <BulkModePage
               onBack={() => setActiveView("single")}
               bulkQueue={bulkQueue}
             />
           </Suspense>
-        )}
+        ) : null}
       </main>
 
       {isLoading && (
         <Suspense fallback={<LoadingSkeleton />}>
           <LoadingPanel
-            quote={QUOTES[quoteIndex]}
+            quotes={QUOTES}
             progressLogs={progressLogs}
           />
         </Suspense>

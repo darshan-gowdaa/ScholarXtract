@@ -1,10 +1,23 @@
 // src/components/LoadingPanel.jsx
 import { Loader2, X, EyeOff } from "lucide-react";
 import { motion as Motion } from "framer-motion";
-import { useRef, useEffect } from "react";
+import { useRef, useEffect, useState } from "react";
 
-const LoadingPanel = ({ quote, progressLogs = [], onCancel, onHide }) => {
+const LoadingPanel = ({ quote, quotes, progressLogs = [], onCancel, onHide }) => {
   const contentRef = useRef(null);
+  const [quoteIndex, setQuoteIndex] = useState(0);
+
+  const quoteList = quotes && quotes.length ? quotes : quote ? [quote] : [];
+
+  // Rotate through available quotes every few seconds while the panel is mounted.
+  useEffect(() => {
+    if (!quoteList.length) return undefined;
+    setQuoteIndex(0);
+    const timer = setInterval(() => {
+      setQuoteIndex((prev) => (prev + 1) % quoteList.length);
+    }, 5000);
+    return () => clearInterval(timer);
+  }, [quoteList.length]);
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -101,7 +114,7 @@ const LoadingPanel = ({ quote, progressLogs = [], onCancel, onHide }) => {
           </Motion.div>
         )}
 
-        {quote && (
+        {quoteList.length > 0 && (
           <Motion.blockquote
             layout
             initial={{ scale: 0.95, opacity: 0 }}
@@ -109,9 +122,9 @@ const LoadingPanel = ({ quote, progressLogs = [], onCancel, onHide }) => {
             transition={{ delay: 0.2 }}
             className="rounded-2xl border border-white/10 bg-black/20 p-3 sm:p-4 text-sm sm:text-base text-white/80"
           >
-            <p className="italic font-serif">"{quote.text}"</p>
+            <p className="italic font-serif">"{quoteList[quoteIndex].text}"</p>
             <span className="mt-2 block text-xs sm:text-sm text-white/60 not-italic">
-              — {quote.author}
+              — {quoteList[quoteIndex].author}
             </span>
           </Motion.blockquote>
         )}
