@@ -1,7 +1,7 @@
 // src/components/BulkModePage.jsx
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
 import { motion as Motion } from "framer-motion";
-import { Users } from "lucide-react";
+import { Users, Download } from "lucide-react";
 
 import BulkUploadPanel from "./BulkUploadPanel.jsx";
 import ResultTable from "./ResultTable.jsx";
@@ -48,6 +48,7 @@ const BulkModePage = ({ bulkQueue }) => {
       runningJob,
       batchResults,
       bannerMessage,
+      hasAutoDownloadedBatch,
     },
     actions: {
       handleWorkbookSelection,
@@ -63,7 +64,7 @@ const BulkModePage = ({ bulkQueue }) => {
   const [profileSearch, setProfileSearch] = useState("");
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
   const [isLoadingVisible, setIsLoadingVisible] = useState(true);
-  const [hasAutoDownloaded, setHasAutoDownloaded] = useState(false);
+  const profileMenuRef = useRef(null);
 
   const totalJobs = batchJobs.length;
 
@@ -143,25 +144,35 @@ const BulkModePage = ({ bulkQueue }) => {
   const quote = QUOTES[0];
 
   useEffect(() => {
-    if (batchDownloadReady && !hasAutoDownloaded && batchResults.length) {
+    const handleClickOutside = (event) => {
+      if (profileMenuRef.current && !profileMenuRef.current.contains(event.target)) {
+        setIsProfileMenuOpen(false);
+      }
+    };
+
+    if (isProfileMenuOpen) {
+      document.addEventListener("mousedown", handleClickOutside);
+      return () => document.removeEventListener("mousedown", handleClickOutside);
+    }
+  }, [isProfileMenuOpen]);
+
+  useEffect(() => {
+    if (batchDownloadReady && !hasAutoDownloadedBatch && batchResults.length) {
       handleBatchDownload();
-      setHasAutoDownloaded(true);
     }
   }, [
     batchDownloadReady,
     batchResults,
     handleBatchDownload,
-    hasAutoDownloaded,
+    hasAutoDownloadedBatch,
   ]);
 
   const handleSelectFile = async (file) => {
-    setHasAutoDownloaded(false);
     setIsLoadingVisible(true);
     await handleWorkbookSelection(file);
   };
 
   const handleResetBatch = () => {
-    setHasAutoDownloaded(false);
     setIsLoadingVisible(true);
     resetBatch();
   };
@@ -214,81 +225,107 @@ const BulkModePage = ({ bulkQueue }) => {
           <Motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+            className="rounded-[28px] border border-white/10 bg-white/5 p-4 sm:p-6 shadow-inner-card"
           >
-            <div className="relative w-full sm:w-80 order-2 sm:order-1">
-              <button
-                type="button"
-                onClick={() => setIsProfileMenuOpen((open) => !open)}
-                className="flex w-full items-center justify-between rounded-2xl border border-white/25 bg-white/10 px-3 py-2 text-xs sm:text-sm font-semibold text-white/90 hover:border-white/40 hover:bg-white/20 transition"
-              >
-                <span className="truncate">{currentProfileLabel}</span>
-                <span className="text-[10px] uppercase tracking-[0.2em] text-white/60">
-                  Select profile
-                </span>
-              </button>
+            <div className="flex flex-col gap-4">
+              {/* Top: Profile count */}
+              <div className="flex items-center justify-between sm:justify-start">
+                <p className="text-xs uppercase tracking-[0.3em] text-white/60">
+                  Scholar
+                </p>
+                <div className="flex items-center gap-2 text-sm text-white/70 sm:ml-auto">
+                  <Users className="h-4 w-4 text-white/60" />
+                  <span>
+                    {profiles.length} profile
+                    {profiles.length === 1 ? "" : "s"} processed.
+                  </span>
+                </div>
+              </div>
 
-              {isProfileMenuOpen && (
-                <Motion.div
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: 6 }}
-                  className="absolute right-0 z-20 mt-2 w-full rounded-2xl border border-white/20 bg-black/90 shadow-glass"
-                >
-                  <div className="px-3 pt-3 pb-2 border-b border-white/10">
-                    <input
-                      type="text"
-                      value={profileSearch}
-                      onChange={(event) => setProfileSearch(event.target.value)}
-                      placeholder="Search profile…"
-                      className="w-full rounded-xl border border-white/15 bg-black/40 px-3 py-1.5 text-xs text-white placeholder:text-white/40 focus:outline-none focus:ring-0 focus:border-white/40"
-                    />
-                  </div>
-                  <div className="max-h-64 overflow-y-auto py-1">
+              {/* Middle: Profile selector + Download button (responsive row) */}
+              <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:items-center sm:justify-between">
+                <div className="relative w-full sm:max-w-sm" ref={profileMenuRef}>
+                  <button
+                    type="button"
+                    onClick={() => setIsProfileMenuOpen((open) => !open)}
+                    className="flex w-full items-center justify-between rounded-2xl border border-white/25 bg-white/10 px-3 py-2 text-xs sm:text-sm font-semibold text-white/90 hover:border-white/40 hover:bg-white/20 transition"
+                  >
+                    <span className="truncate">{currentProfileLabel}</span>
+                    <span className="text-[10px] uppercase tracking-[0.2em] text-white/60">
+                      Select profile
+                    </span>
+                  </button>
+
+                  {isProfileMenuOpen && (
+                    <Motion.div
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: 6 }}
+                      className="absolute left-0 z-20 mt-2 w-full rounded-2xl border border-white/20 bg-black/90 shadow-glass"
+                    >
+                      <div className="px-3 pt-3 pb-2 border-b border-white/10">
+                        <input
+                          type="text"
+                          value={profileSearch}
+                          onChange={(event) => setProfileSearch(event.target.value)}
+                          placeholder="Search profile…"
+                          className="w-full rounded-xl border border-white/15 bg-black/40 px-3 py-1.5 text-xs text-white placeholder:text-white/40 focus:outline-none focus:ring-0 focus:border-white/40"
+                        />
+                      </div>
+                      <div className="max-h-64 overflow-y-auto py-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setActiveProfileId("all");
+                            setIsProfileMenuOpen(false);
+                          }}
+                          className={`flex w-full items-center justify-between px-3 py-2 text-xs sm:text-sm text-left transition ${
+                            activeProfileId === "all"
+                              ? "bg-white text-black"
+                              : "text-white/80 hover:bg-white/10"
+                          }`}
+                        >
+                          <span>All profiles (combined)</span>
+                        </button>
+                        {filteredProfiles.map((profile) => (
+                          <button
+                            key={profile.id}
+                            type="button"
+                            onClick={() => {
+                              setActiveProfileId(profile.id);
+                              setIsProfileMenuOpen(false);
+                            }}
+                            className={`flex w-full items-center justify-between px-3 py-2 text-xs sm:text-sm text-left transition ${
+                              activeProfileId === profile.id
+                                ? "bg-white text-black"
+                                : "text-white/80 hover:bg-white/10"
+                            }`}
+                          >
+                            <span className="truncate">{profile.label}</span>
+                            <span className="ml-2 text-[10px] text-white/40">
+                              {profile.totalRecords} records
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    </Motion.div>
+                  )}
+                </div>
+
+                {batchDownloadReady && (
+                  <div className="flex justify-start sm:justify-end">
                     <button
                       type="button"
-                      onClick={() => {
-                        setActiveProfileId("all");
-                        setIsProfileMenuOpen(false);
-                      }}
-                      className={`flex w-full items-center justify-between px-3 py-2 text-xs sm:text-sm text-left transition ${
-                        activeProfileId === "all"
-                          ? "bg-white text-black"
-                          : "text-white/80 hover:bg-white/10"
-                      }`}
+                      onClick={handleBatchDownload}
+                      className="flex items-center gap-2 rounded-full border border-emerald-300/60 bg-emerald-500/90 px-4 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-ink shadow-lg transition hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-0 cursor-pointer whitespace-nowrap"
                     >
-                      <span>All profiles (combined)</span>
+                      <Download className="h-3.5 w-3.5" />
+                      <span className="hidden sm:inline">Download Excel</span>
+                      <span className="sm:hidden">Download Excel</span>
                     </button>
-                    {filteredProfiles.map((profile) => (
-                      <button
-                        key={profile.id}
-                        type="button"
-                        onClick={() => {
-                          setActiveProfileId(profile.id);
-                          setIsProfileMenuOpen(false);
-                        }}
-                        className={`flex w-full items-center justify-between px-3 py-2 text-xs sm:text-sm text-left transition ${
-                          activeProfileId === profile.id
-                            ? "bg-white text-black"
-                            : "text-white/80 hover:bg-white/10"
-                        }`}
-                      >
-                        <span className="truncate">{profile.label}</span>
-                        <span className="ml-2 text-[10px] text-white/40">
-                          {profile.totalRecords} records
-                        </span>
-                      </button>
-                    ))}
                   </div>
-                </Motion.div>
-              )}
-            </div>
-            <div className="flex items-center gap-2 text-sm text-white/70 order-1 sm:order-2">
-              <Users className="h-4 w-4 text-white/60" />
-              <span>
-                {profiles.length} profile
-                {profiles.length === 1 ? "" : "s"} processed.
-              </span>
+                )}
+              </div>
             </div>
           </Motion.div>
 
@@ -298,8 +335,8 @@ const BulkModePage = ({ bulkQueue }) => {
             yearlyStats={statsForView.yearlyStats}
             activeYear={activeYearFilter}
             onSelectYear={setActiveYearFilter}
-            scholarName={profileNameForView}
-            downloadReady={batchDownloadReady}
+            scholarName={null}
+            downloadReady={false}
             onDownload={handleBatchDownload}
           />
 
@@ -307,6 +344,7 @@ const BulkModePage = ({ bulkQueue }) => {
             articles={filteredArticles}
             totalCount={articlesForView.length}
             activeYear={activeYearFilter}
+            profileLabel={profileNameForView || "Scholar profile"}
             onClearYearFilter={() => setActiveYearFilter(null)}
           />
         </section>

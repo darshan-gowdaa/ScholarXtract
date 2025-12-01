@@ -7,6 +7,7 @@ import {
   Loader2,
   Play,
   Download,
+  ChevronDown,
 } from "lucide-react";
 import { clsx } from "clsx";
 
@@ -16,6 +17,44 @@ const statusStyles = {
   success: "bg-emerald-500/15 text-emerald-200 border-emerald-500/40",
   error: "bg-rose-500/15 text-rose-200 border-rose-500/40",
 };
+
+const ActionButtons = ({
+  isBatchRunning,
+  batchJobs,
+  batchDownloadReady,
+  onStartBatch,
+  onDownloadBatch,
+}) => (
+  <div className="flex flex-col sm:flex-row gap-3 sm:gap-2">
+    <button
+      type="button"
+      onClick={onStartBatch}
+      disabled={!batchJobs.length || isBatchRunning || batchDownloadReady}
+      className="group inline-flex items-center justify-center gap-2 rounded-2xl bg-white px-5 py-2 text-sm font-bold uppercase tracking-[0.2em] text-black shadow-lg transition-all hover:shadow-xl hover:shadow-white/20 disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none"
+    >
+      {isBatchRunning ? (
+        <>
+          <Loader2 className="h-4 w-4 animate-spin" />
+          <span>Running…</span>
+        </>
+      ) : (
+        <>
+          <Play className="h-4 w-4" />
+          <span>Start</span>
+        </>
+      )}
+    </button>
+    <button
+      type="button"
+      onClick={onDownloadBatch}
+      disabled={!batchDownloadReady}
+      className="group inline-flex items-center justify-center gap-2 rounded-2xl border border-emerald-400/60 bg-emerald-500/15 px-5 py-2 text-sm font-semibold uppercase tracking-[0.2em] text-emerald-200 transition-all hover:bg-emerald-500/25 hover:border-emerald-400 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-emerald-500/15"
+    >
+      <Download className="h-4 w-4" />
+      <span>Export</span>
+    </button>
+  </div>
+);
 
 const BulkUploadPanel = ({
   scrapeModeLabel,
@@ -68,7 +107,7 @@ const BulkUploadPanel = ({
   }, [runningJob]);
 
   return (
-    <section className="rounded-3xl border border-white/10 bg-black/40 shadow-glass px-4 py-5 sm:px-6 sm:py-7">
+    <section className="rounded-3xl border border-white/10 bg-white/5 shadow-inner-card backdrop-blur-xl px-4 py-5 sm:px-6 sm:py-7">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="text-xs uppercase tracking-[0.2em] text-white/50">
@@ -108,39 +147,7 @@ const BulkUploadPanel = ({
               Clear
             </button>
           </div>
-        ) : (
-          <div className="flex flex-wrap gap-3">
-            <button
-              type="button"
-              onClick={onStartBatch}
-              disabled={
-                !batchJobs.length || isBatchRunning || batchDownloadReady
-              }
-              className="inline-flex items-center gap-2 rounded-2xl bg-white px-5 py-2 text-sm font-bold uppercase tracking-[0.2em] text-black shadow-lg disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {isBatchRunning ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Running…
-                </>
-              ) : (
-                <>
-                  <Play className="h-4 w-4" />
-                  Start batch
-                </>
-              )}
-            </button>
-            <button
-              type="button"
-              onClick={onDownloadBatch}
-              disabled={!batchDownloadReady}
-              className="inline-flex items-center gap-2 rounded-2xl border border-white/30 bg-white/5 px-5 py-2 text-sm font-semibold text-white/90 hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <Download className="h-4 w-4" />
-              Download Excel
-            </button>
-          </div>
-        )}
+        ) : null}
       </div>
 
       {uploadError && (
@@ -194,12 +201,12 @@ const BulkUploadPanel = ({
               className="max-h-72 overflow-y-auto rounded-xl border border-white/10"
             >
               <table className="w-full text-sm">
-                <thead className="sticky top-0 z-10 bg-black/80 backdrop-blur text-left uppercase text-[11px] tracking-[0.2em] text-white/50">
+                <thead className="sticky top-0 z-10 bg-gradient-to-r from-white/5 to-white/10 backdrop-blur-xl border-b border-white/10 text-left uppercase text-[10px] tracking-[0.25em] text-white/70 font-semibold">
                   <tr>
-                    <th className="px-3 py-2">#</th>
-                    <th className="px-3 py-2">Profile URL</th>
-                    <th className="px-3 py-2">Status</th>
-                    <th className="px-3 py-2 text-center">Records</th>
+                    <th className="px-3 py-3">#</th>
+                    <th className="px-3 py-3">Profile URL</th>
+                    <th className="px-3 py-3">Status</th>
+                    <th className="px-3 py-3 text-center">Records</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -253,42 +260,18 @@ const BulkUploadPanel = ({
         )}
       </div>
 
-      {showUploadHeader && (
-        <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      {!showUploadHeader && (
+        <div className="mt-5 flex items-center justify-between">
           <div className="text-xs uppercase tracking-[0.3em] text-white/50">
             Actions
           </div>
-          <div className="flex flex-wrap gap-3">
-            <button
-              type="button"
-              onClick={onStartBatch}
-              disabled={
-                !batchJobs.length || isBatchRunning || batchDownloadReady
-              }
-              className="inline-flex items-center gap-2 rounded-2xl bg-white px-5 py-2 text-sm font-bold uppercase tracking-[0.2em] text-black shadow-lg disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {isBatchRunning ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Running…
-                </>
-              ) : (
-                <>
-                  <Play className="h-4 w-4" />
-                  Start batch
-                </>
-              )}
-            </button>
-            <button
-              type="button"
-              onClick={onDownloadBatch}
-              disabled={!batchDownloadReady}
-              className="inline-flex items-center gap-2 rounded-2xl border border-white/30 bg-white/5 px-5 py-2 text-sm font-semibold text-white/90 hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <Download className="h-4 w-4" />
-              Download Excel
-            </button>
-          </div>
+          <ActionButtons
+            isBatchRunning={isBatchRunning}
+            batchJobs={batchJobs}
+            batchDownloadReady={batchDownloadReady}
+            onStartBatch={onStartBatch}
+            onDownloadBatch={onDownloadBatch}
+          />
         </div>
       )}
     </section>

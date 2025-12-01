@@ -40,6 +40,7 @@ const useBulkScholarQueue = (scrapeMode) => {
   const [batchJobs, setBatchJobs] = useState([]);
   const [isBatchRunning, setIsBatchRunning] = useState(false);
   const [batchDownloadReady, setBatchDownloadReady] = useState(false);
+  const [hasAutoDownloadedBatch, setHasAutoDownloadedBatch] = useState(false);
   const [uploadError, setUploadError] = useState("");
   const [batchResults, setBatchResults] = useState([]);
   const [bannerMessage, setBannerMessage] = useState(null);
@@ -58,6 +59,7 @@ const useBulkScholarQueue = (scrapeMode) => {
     setBatchJobs([]);
     setBatchResults([]);
     setBatchDownloadReady(false);
+    setHasAutoDownloadedBatch(false);
     setUploadError("");
     setBannerMessage(null);
   }, []);
@@ -158,6 +160,7 @@ const useBulkScholarQueue = (scrapeMode) => {
       );
       setBatchResults([]);
       setBatchDownloadReady(false);
+      setHasAutoDownloadedBatch(false);
     } catch (error) {
       console.error("[useBulkScholarQueue] Failed to parse workbook", error);
       setBannerMessage({
@@ -180,6 +183,7 @@ const useBulkScholarQueue = (scrapeMode) => {
 
     setIsBatchRunning(true);
     setBatchDownloadReady(false);
+    setHasAutoDownloadedBatch(false);
     setBatchResults([]);
     setBatchJobs((prev) =>
       prev.map((job) => ({ ...job, status: "pending", error: "" }))
@@ -187,7 +191,7 @@ const useBulkScholarQueue = (scrapeMode) => {
 
     const jobSnapshot = [...batchJobs];
     const results = [];
-    const cooldownSeconds = SCRAPE_MODES[scrapeMode]?.delaySeconds ?? 5;
+    const cooldownSeconds = SCRAPE_MODES[scrapeMode]?.delaySeconds ?? 0;
 
     for (let index = 0; index < jobSnapshot.length; index += 1) {
       const job = jobSnapshot[index];
@@ -249,8 +253,8 @@ const useBulkScholarQueue = (scrapeMode) => {
       }
 
       const shouldPause = index < jobSnapshot.length - 1;
-      if (shouldPause) {
-        await sleep(Math.max(cooldownSeconds, 5) * 1000);
+      if (shouldPause && cooldownSeconds > 0) {
+        await sleep(cooldownSeconds * 1000);
       }
     }
 
@@ -258,12 +262,13 @@ const useBulkScholarQueue = (scrapeMode) => {
     setIsBatchRunning(false);
     if (results.some((item) => item.articles.length)) {
       setBatchDownloadReady(true);
+      setHasAutoDownloadedBatch(false);
       setBannerMessage({
         type: "success",
         text: "Batch complete. You can inspect the profiles below or download the combined Excel workbook.",
       });
       try {
-        toast.success("Batch completed — workbook available to download.", {
+        toast.success("Download completed.", {
           ...baseToastConfig,
         });
       } catch (e) {
@@ -329,12 +334,13 @@ const useBulkScholarQueue = (scrapeMode) => {
     });
 
     writeFileXLSX(workbook, buildWorkbookFileName());
+    setHasAutoDownloadedBatch(true);
     setBannerMessage({
       type: "success",
       text: "Workbook saved. Check your browser downloads to open it in Excel.",
     });
     try {
-      toast.success("Download ready — check your browser downloads.", {
+      toast.success("Download completed.", {
         ...baseToastConfig,
       });
     } catch (e) {}
@@ -350,6 +356,7 @@ const useBulkScholarQueue = (scrapeMode) => {
       runningJob,
       batchResults,
       bannerMessage,
+      hasAutoDownloadedBatch,
     },
     actions: {
       handleWorkbookSelection,

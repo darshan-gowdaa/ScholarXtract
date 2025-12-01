@@ -16,13 +16,16 @@ import {
 } from "./components/Skeletons.jsx";
 import { ToastContainer, Slide } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
-import { Analytics } from "@vercel/analytics/react";
 const Hero = lazy(() => import("./components/Hero.jsx"));
 const ResultTable = lazy(() => import("./components/ResultTable.jsx"));
 const LoadingPanel = lazy(() => import("./components/LoadingPanel.jsx"));
 const ScholarForm = lazy(() => import("./components/ScholarForm.jsx"));
 const StatsPanel = lazy(() => import("./components/StatsPanel.jsx"));
-import { SpeedInsights } from "@vercel/speed-insights/react"
+
+import { Analytics } from "@vercel/analytics/react";
+import { SpeedInsights } from "@vercel/speed-insights/react";
+
+
 import {
   EXAMPLE_URL,
   QUOTES,
@@ -130,6 +133,7 @@ function App() {
               articles={filteredArticles}
               totalCount={articles.length}
               activeYear={activeYearFilter}
+              profileLabel={scholarName || "Scholar profile"}
               onClearYearFilter={() => setActiveYearFilter(null)}
             />
           </Suspense>
@@ -172,6 +176,7 @@ function App() {
         }
       />
       <Analytics />
+      <SpeedInsights />
     </div>
   );
 }

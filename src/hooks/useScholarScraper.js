@@ -13,7 +13,7 @@ import {
 const useScholarScraper = () => {
   const [profileUrl, setProfileUrl] = useState("");
   const [maxPages, setMaxPages] = useState(20);
-  const [delaySeconds, setDelaySeconds] = useState(5);
+  const [delaySeconds, setDelaySeconds] = useState(0);
   const [articles, setArticles] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
   const [progressLogs, setProgressLogs] = useState([]);
@@ -63,7 +63,7 @@ const useScholarScraper = () => {
 
   // Tie the configured delay seconds to whichever speed mode is selected.
   useEffect(() => {
-    const modeDelay = SCRAPE_MODES[scrapeMode]?.delaySeconds ?? 10;
+    const modeDelay = SCRAPE_MODES[scrapeMode]?.delaySeconds ?? 0;
     setDelaySeconds(modeDelay);
   }, [scrapeMode]);
 
@@ -161,15 +161,13 @@ const useScholarScraper = () => {
           if (!payload.hasMore) break;
           start = payload.nextStart ?? start + 100;
 
-          if (page < maxPages - 1) {
+          if (page < maxPages - 1 && delaySeconds > 0) {
             pushLog(`Cooling down ${delaySeconds}s to avoid blocks`);
-            await sleep(Math.max(delaySeconds, 1) * 1000);
+            await sleep(delaySeconds * 1000);
           }
         }
 
         setArticles(aggregated);
-        pushLog("Preparing data…");
-        await sleep(700);
         setDownloadReady(true);
         toast.success(`Pulled ${aggregated.length} publications.`, {
           ...baseToastConfig,

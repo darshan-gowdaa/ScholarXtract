@@ -117,19 +117,19 @@ export const SCRAPE_MODES = {
   slow: {
     label: "Slow mode",
     subtitle: "Safest flow, keeps IPs warm on heavy use.",
-    helper: "Adds a 15s cool-down so schedulers rarely flag you.",
-    delaySeconds: 15,
+    helper: "Adds a cool-down so schedulers rarely flag you.",
+    delaySeconds: 0,
   },
   medium: {
     label: "Medium speed",
     subtitle: "Balanced — good for most day-to-day pulls.",
-    helper: "Keeps a 10s pause between requests.",
-    delaySeconds: 10,
+    helper: "Balanced settings for most day-to-day pulls.",
+    delaySeconds: 0,
   },
   fast: {
     label: "Fast mode",
     subtitle: "Quickest runs for smaller exports.",
-    helper: "Only 5s between pages. Use sparingly to avoid rate limits.",
-    delaySeconds: 5,
+    helper: "No added delay between requests.",
+    delaySeconds: 0,
   },
 };

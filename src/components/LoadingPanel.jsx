@@ -1,24 +1,34 @@
 // src/components/LoadingPanel.jsx
 import { Loader2, X, EyeOff } from "lucide-react";
 import { motion as Motion } from "framer-motion";
+import { useRef, useEffect } from "react";
 
-const LoadingPanel = ({
-  quote,
-  progressLogs = [],
-  onCancel,
-  onHide,
-}) => (
-  <Motion.div
-    initial={{ opacity: 0 }}
-    animate={{ opacity: 1 }}
-    exit={{ opacity: 0 }}
-    className="fixed inset-0 z-30 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
-  >
-    <div className="relative flex w-full max-w-2xl flex-col gap-3 sm:gap-4 rounded-2xl sm:rounded-4xl border border-white/15 bg-white/10 p-4 sm:p-8 text-center shadow-glass">
+const LoadingPanel = ({ quote, progressLogs = [], onCancel, onHide }) => {
+  const contentRef = useRef(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (contentRef.current && !contentRef.current.contains(event.target) && onHide) {
+        onHide();
+      }
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [onHide]);
+
+  return (
+    <Motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      className="fixed inset-0 z-30 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
+    >
+      <div ref={contentRef} className="relative flex w-full max-w-2xl flex-col gap-3 sm:gap-4 rounded-2xl sm:rounded-4xl border border-white/15 bg-white/10 p-4 sm:p-8 text-center shadow-glass">
       {onCancel && (
         <Motion.button
-          whileHover={{ scale: 1.1, rotate: 90 }}
-          whileTap={{ scale: 0.9 }}
+          whileHover={{ opacity: 0.8, rotate: 90 }}
+          whileTap={{ opacity: 0.6 }}
           transition={{ type: "spring", stiffness: 300, damping: 20 }}
           onClick={onCancel}
           className="absolute top-4 right-4 flex h-8 w-8 sm:h-10 sm:w-10 items-center justify-center rounded-full border border-red-500/50 bg-red-500/20 hover:bg-red-500/30 transition-colors"
@@ -30,8 +40,8 @@ const LoadingPanel = ({
 
       {onHide && !onCancel && (
         <Motion.button
-          whileHover={{ scale: 1.05 }}
-          whileTap={{ scale: 0.95 }}
+          whileHover={{ opacity: 0.8 }}
+          whileTap={{ opacity: 0.6 }}
           onClick={onHide}
           className="absolute top-4 right-4 inline-flex items-center gap-1.5 rounded-full border border-white/40 bg-black/60 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.25em] text-white hover:bg-black/80 transition-colors"
         >
@@ -99,8 +109,8 @@ const LoadingPanel = ({
 
       {onCancel && (
         <Motion.button
-          whileHover={{ scale: 1.05 }}
-          whileTap={{ scale: 0.95 }}
+          whileHover={{ opacity: 0.8 }}
+          whileTap={{ opacity: 0.6 }}
           transition={{ type: "spring", stiffness: 400, damping: 17 }}
           onClick={onCancel}
           className="mt-2 px-4 py-2 rounded-xl border border-red-500/30 bg-red-500/10 hover:bg-red-500/20 text-red-300 text-sm font-medium transition-colors flex items-center justify-center gap-2"
@@ -109,8 +119,9 @@ const LoadingPanel = ({
           Cancel Operation
         </Motion.button>
       )}
-    </div>
-  </Motion.div>
-);
+      </div>
+    </Motion.div>
+  );
+};
 
 export default LoadingPanel;

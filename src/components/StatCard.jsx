@@ -42,7 +42,7 @@ const RollingNumber = ({ value, title }) => {
   useEffect(() => {
     if (inView && typeof value === "number") {
       const controls = animate(count, value, {
-        duration: 3,
+        duration: 1.5,
         ease: "circOut"
       });
       return controls.stop;
