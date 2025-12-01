@@ -65,6 +65,7 @@ const BulkModePage = ({ bulkQueue }) => {
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
   const [isLoadingVisible, setIsLoadingVisible] = useState(true);
   const profileMenuRef = useRef(null);
+  const summaryRef = useRef(null);
 
   const totalJobs = batchJobs.length;
 
@@ -156,6 +157,12 @@ const BulkModePage = ({ bulkQueue }) => {
     }
   }, [isProfileMenuOpen]);
 
+  // After a bulk run finishes and we have results, scroll to the summary
+  useEffect(() => {
+    if (!batchResults.length || isBatchRunning || !summaryRef.current) return;
+    summaryRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [batchResults.length, isBatchRunning]);
+
   useEffect(() => {
     if (batchDownloadReady && !hasAutoDownloadedBatch && batchResults.length) {
       handleBatchDownload();
@@ -221,7 +228,7 @@ const BulkModePage = ({ bulkQueue }) => {
       />
 
       {batchResults.length > 0 && (
-        <section className="space-y-4 sm:space-y-5">
+        <section ref={summaryRef} className="space-y-4 sm:space-y-5">
           <Motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}

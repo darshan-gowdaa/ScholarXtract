@@ -116,6 +116,7 @@ const getRandomScraperApiKey = () => {
     { value: process.env.SCRAPER_API_KEY2, label: "SCRAPER_API_KEY2" },
     { value: process.env.SCRAPER_API_KEY3, label: "SCRAPER_API_KEY3" },
     { value: process.env.SCRAPER_API_KEY4, label: "SCRAPER_API_KEY4" },
+    { value: process.env.SCRAPER_API_KEY5, label: "SCRAPER_API_KEY5" },
   ].filter((entry) => Boolean(entry.value));
   if (!envKeys.length) {
     return null;
