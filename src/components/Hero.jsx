@@ -1,8 +1,8 @@
 // src/components/Hero.jsx
 import { motion as Motion } from "framer-motion";
-import { Github, ArrowUpRight } from "lucide-react";
+import { Github, ArrowUpRight, Rows3 } from "lucide-react";
 
-const Hero = () => {
+const Hero = ({ onOpenBulkMode }) => {
   const features = [
     "Scholar to Excel",
     "Zero Manual Copy-Paste",
@@ -113,7 +113,7 @@ const Hero = () => {
       </Motion.h1>
 
       <Motion.div
-        className="mt-6 flex items-center justify-center gap-3"
+        className="mt-6 flex flex-wrap items-center justify-center gap-3"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ delay: 0.6, duration: 0.8 }}
@@ -139,32 +139,35 @@ const Hero = () => {
           <span className="font-mono">darshan-gowdaa</span>
           <ArrowUpRight className="h-3.5 w-3.5 text-white/50 transition-colors duration-300 group-hover:text-white" />
         </Motion.a>
+
+        <Motion.button
+          type="button"
+          onClick={onOpenBulkMode}
+          className="cursor-pointer group flex items-center gap-2 rounded-full border border-accent-sky/40 bg-accent-sky/10 backdrop-blur-sm px-5 py-2 text-sm font-semibold tracking-wide text-accent-sky-100 hover:bg-accent-sky/20 hover:text-white transition-all shadow-[0_0_12px_rgba(56,189,248,0.25)]"
+          whileHover={{ scale: 1.03 }}
+          whileTap={{ scale: 0.97 }}
+        >
+          <Rows3 className="h-4 w-4" />
+          Bulk Excel mode
+        </Motion.button>
       </Motion.div>
 
-      {[...Array(20)].map((_, i) => (
+      {/* Static sparkles: avoid random calls in render to keep React pure. */}
+      {Array.from({ length: 8 }).map((_, index) => (
         <Motion.div
-          key={i}
-          className="absolute w-1 h-1 bg-white rounded-full shadow-[0_0_8px_rgba(255,255,255,0.8)]"
-          initial={{
-            x: Math.random() * 100 - 50,
-            y: 0,
-            opacity: 0,
-            scale: Math.random() * 0.5 + 0.5,
-          }}
-          animate={{
-            y: [0, Math.random() * -300 - 100],
-            x: (Math.random() - 0.5) * 100,
-            opacity: [0, 1, 0],
-          }}
+          key={`spark-${index}`}
+          className="absolute w-1 h-1 bg-white rounded-full opacity-70 shadow-[0_0_8px_rgba(255,255,255,0.8)]"
+          initial={{ opacity: 0, scale: 0.8 }}
+          animate={{ opacity: [0, 1, 0], scale: [0.8, 1, 0.8] }}
           transition={{
-            duration: Math.random() * 2 + 1.5,
+            duration: 5,
             repeat: Infinity,
-            delay: Math.random() * 2,
-            ease: "easeOut",
+            delay: index * 0.4,
+            ease: "easeInOut",
           }}
           style={{
-            left: `${Math.random() * 100}%`,
-            top: `${60 + Math.random() * 40}%`,
+            left: `${20 + index * 8}%`,
+            top: `${65 + (index % 3) * 6}%`,
           }}
         />
       ))}

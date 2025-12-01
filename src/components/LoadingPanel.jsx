@@ -1,15 +1,20 @@
 // src/components/LoadingPanel.jsx
-import { Loader2, X } from "lucide-react";
+import { Loader2, X, EyeOff } from "lucide-react";
 import { motion as Motion } from "framer-motion";
 
-const LoadingPanel = ({ quote, progressLogs = [], onCancel }) => (
+const LoadingPanel = ({
+  quote,
+  progressLogs = [],
+  onCancel,
+  onHide,
+}) => (
   <Motion.div
     initial={{ opacity: 0 }}
     animate={{ opacity: 1 }}
     exit={{ opacity: 0 }}
     className="fixed inset-0 z-30 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
   >
-    <div className="flex w-full max-w-2xl flex-col gap-3 sm:gap-4 rounded-2xl sm:rounded-4xl border border-white/15 bg-white/10 p-4 sm:p-8 text-center shadow-glass">
+    <div className="relative flex w-full max-w-2xl flex-col gap-3 sm:gap-4 rounded-2xl sm:rounded-4xl border border-white/15 bg-white/10 p-4 sm:p-8 text-center shadow-glass">
       {onCancel && (
         <Motion.button
           whileHover={{ scale: 1.1, rotate: 90 }}
@@ -23,6 +28,18 @@ const LoadingPanel = ({ quote, progressLogs = [], onCancel }) => (
         </Motion.button>
       )}
 
+      {onHide && !onCancel && (
+        <Motion.button
+          whileHover={{ scale: 1.05 }}
+          whileTap={{ scale: 0.95 }}
+          onClick={onHide}
+          className="absolute top-4 right-4 inline-flex items-center gap-1.5 rounded-full border border-white/40 bg-black/60 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.25em] text-white hover:bg-black/80 transition-colors"
+        >
+          <EyeOff className="h-3 w-3" />
+          Hide
+        </Motion.button>
+      )}
+
       <div className="mx-auto flex h-12 sm:h-14 w-12 sm:w-14 items-center justify-center rounded-2xl border border-white/20 bg-white/10">
         <Loader2 className="h-5 sm:h-6 w-5 sm:w-6 animate-spin text-white" />
       </div>
@@ -32,7 +49,7 @@ const LoadingPanel = ({ quote, progressLogs = [], onCancel }) => (
       </p>
 
       <p className="text-xs sm:text-sm text-white/70">
-        Rotating user agents, pacing requests, accumulate live.
+        Rotating user agents · pacing requests · aggregating results
       </p>
 
       {/* Show live scrape logs so folks trust the background work. */}
@@ -41,10 +58,10 @@ const LoadingPanel = ({ quote, progressLogs = [], onCancel }) => (
           initial={{ height: 0, opacity: 0 }}
           animate={{ height: "auto", opacity: 1 }}
           transition={{ duration: 0.3 }}
-          className="rounded-2xl border border-white/10 bg-black/25 p-3 sm:p-4 text-left text-xs sm:text-sm text-white/80 max-h-48 overflow-y-auto scrollbar-thin"
+          className="rounded-2xl border border-emerald-400/40 bg-black/90 p-3 sm:p-4 text-left text-xs sm:text-sm text-emerald-200 max-h-48 overflow-y-auto scrollbar-thin font-mono"
         >
-          <p className="mb-2 text-xs uppercase tracking-[0.4em] text-white/50">
-            Live feed
+          <p className="mb-2 text-[10px] uppercase tracking-[0.4em] text-emerald-400/80">
+            Live feed · wiretap
           </p>
           <ul className="space-y-1">
             {progressLogs.map((entry, index) => (
@@ -52,11 +69,13 @@ const LoadingPanel = ({ quote, progressLogs = [], onCancel }) => (
                 key={`${entry}-${index}`}
                 initial={{ opacity: 0, x: -10 }}
                 animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: index * 0.05 }}
+                transition={{ delay: index * 0.04 }}
                 className="flex items-start gap-2"
               >
-                <span className="h-1.5 w-1.5 rounded-full bg-green-400/70 shrink-0 mt-0.5 animate-pulse" />
-                <span className="wrap-break-word">{entry}</span>
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400/80 shrink-0 mt-0.5 animate-pulse" />
+                <span className="wrap-break-word text-[11px] sm:text-xs text-emerald-200/90">
+                  {entry}
+                </span>
               </Motion.li>
             ))}
           </ul>
