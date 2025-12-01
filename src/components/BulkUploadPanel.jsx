@@ -1,5 +1,5 @@
 // src/components/BulkUploadPanel.jsx
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Upload,
   FileSpreadsheet,
@@ -31,12 +31,17 @@ const BulkUploadPanel = ({
   onDownloadBatch,
 }) => {
   const tableContainerRef = useRef(null);
+  const [isBrowseDisabled, setIsBrowseDisabled] = useState(false);
 
   const handleFileChange = (event) => {
     const file = event.target.files?.[0];
     if (file) {
+      setIsBrowseDisabled(true);
       onSelectFile(file);
       event.target.value = "";
+      setTimeout(() => {
+        setIsBrowseDisabled(false);
+      }, 5000);
     }
   };
 
@@ -67,7 +72,7 @@ const BulkUploadPanel = ({
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="text-xs uppercase tracking-[0.2em] text-white/50">
-            Bulk mode (beta)
+            Bulk mode
           </p>
           <h3 className="text-lg sm:text-xl font-semibold text-white mt-1">
             {showUploadHeader
@@ -79,7 +84,8 @@ const BulkUploadPanel = ({
           <div className="flex gap-2">
             <button
               type="button"
-              className="inline-flex items-center gap-2 rounded-2xl border border-dashed border-white/25 bg-white/5 px-4 py-2 text-sm font-semibold text-white/80 hover:bg-white/10 transition-colors"
+              disabled={isBrowseDisabled || isBatchRunning}
+              className="inline-flex items-center gap-2 rounded-2xl border border-dashed border-white/25 bg-white/5 px-4 py-2 text-sm font-semibold text-white/80 hover:bg-white/10 transition-colors disabled:opacity-60 disabled:cursor-wait"
             >
               <Upload className="h-4 w-4" />
               <label className="cursor-pointer">

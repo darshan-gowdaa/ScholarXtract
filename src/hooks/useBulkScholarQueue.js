@@ -1,8 +1,9 @@
 // src/hooks/useBulkScholarQueue.js
 import { useCallback, useMemo, useState } from "react";
+import { toast } from "react-toastify";
 import { read, utils, writeFileXLSX } from "xlsx";
 
-import { API_URL, SCRAPE_MODES, sleep } from "../constants/appConstants.js";
+import { API_URL, SCRAPE_MODES, sleep, baseToastConfig } from "../constants/appConstants.js";
 
 const SUPPORTED_EXTENSIONS = /\.(xlsx|xls|csv)$/i;
 const MAX_BATCH_LINKS = 25;
@@ -256,11 +257,23 @@ const useBulkScholarQueue = (scrapeMode) => {
         type: "success",
         text: "Batch complete. You can inspect the profiles below or download the combined Excel workbook.",
       });
+      try {
+        toast.success("Batch completed — workbook available to download.", {
+          ...baseToastConfig,
+        });
+      } catch (e) {
+        /* ignore toast errors in non-UI contexts */
+      }
     } else {
       setBannerMessage({
         type: "error",
         text: "Batch finished, but all profiles failed to scrape. Hover individual rows to see their error messages.",
       });
+      try {
+        toast.error("Batch finished but no profiles were successfully scraped.", {
+          ...baseToastConfig,
+        });
+      } catch (e) {}
     }
   }, [batchJobs, isBatchRunning, scrapeMode]);
 
@@ -312,6 +325,11 @@ const useBulkScholarQueue = (scrapeMode) => {
       type: "success",
       text: "Workbook saved. Check your browser downloads to open it in Excel.",
     });
+    try {
+      toast.success("Download ready — check your browser downloads.", {
+        ...baseToastConfig,
+      });
+    } catch (e) {}
   }, [batchDownloadReady, batchJobs, batchResults]);
 
   return {

@@ -1,14 +1,13 @@
 // src/components/BulkModePage.jsx
 import { useEffect, useMemo, useState } from "react";
 import { motion as Motion } from "framer-motion";
-import { ArrowLeft, Users } from "lucide-react";
+import { Users } from "lucide-react";
 
 import BulkUploadPanel from "./BulkUploadPanel.jsx";
 import ResultTable from "./ResultTable.jsx";
 import StatsPanel from "./StatsPanel.jsx";
 import LoadingPanel from "./LoadingPanel.jsx";
 import { QUOTES } from "../constants/appConstants.js";
-import useBulkScholarQueue from "../hooks/useBulkScholarQueue.js";
 
 const computeMetrics = (articles) => {
   const totalCitations = articles.reduce(
@@ -38,7 +37,7 @@ const computeMetrics = (articles) => {
   return { totalCitations, yearlyStats };
 };
 
-const BulkModePage = ({ onBack }) => {
+const BulkModePage = ({ bulkQueue }) => {
   const {
     state: {
       batchJobs,
@@ -57,7 +56,7 @@ const BulkModePage = ({ onBack }) => {
       resetBatch,
       removeJob,
     },
-  } = useBulkScholarQueue("fast");
+  } = bulkQueue;
 
   const [activeYearFilter, setActiveYearFilter] = useState(null);
   const [activeProfileId, setActiveProfileId] = useState("all");
@@ -148,7 +147,12 @@ const BulkModePage = ({ onBack }) => {
       handleBatchDownload();
       setHasAutoDownloaded(true);
     }
-  }, [batchDownloadReady, batchResults, handleBatchDownload, hasAutoDownloaded]);
+  }, [
+    batchDownloadReady,
+    batchResults,
+    handleBatchDownload,
+    hasAutoDownloaded,
+  ]);
 
   const handleSelectFile = async (file) => {
     setHasAutoDownloaded(false);
@@ -175,25 +179,6 @@ const BulkModePage = ({ onBack }) => {
 
   return (
     <div className="flex flex-col gap-5 sm:gap-7">
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <button
-          type="button"
-          onClick={onBack}
-          className="inline-flex items-center gap-2 self-start rounded-full border border-white/20 bg-white/5 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-white/70 hover:bg-white/10 hover:text-white transition-colors"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          Back to single profile
-        </button>
-        <div className="text-left sm:text-right">
-          <p className="text-xs uppercase tracking-[0.25em] text-white/60">
-            Bulk Excel mode
-          </p>
-          <h2 className="mt-1 text-xl sm:text-2xl font-semibold text-white">
-            Queue many Scholar profiles and export once
-          </h2>
-        </div>
-      </header>
-
       {bannerMessage && bannerMessage.type === "error" && (
         <Motion.div
           initial={{ opacity: 0, y: 10 }}
@@ -231,21 +216,14 @@ const BulkModePage = ({ onBack }) => {
             animate={{ opacity: 1, y: 0 }}
             className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
           >
-            <div className="flex items-center gap-2 text-sm text-white/70">
-              <Users className="h-4 w-4 text-white/60" />
-              <span>
-                {profiles.length} profile
-                {profiles.length === 1 ? "" : "s"} processed.
-              </span>
-            </div>
-            <div className="relative w-full sm:w-80">
+            <div className="relative w-full sm:w-80 order-2 sm:order-1">
               <button
                 type="button"
                 onClick={() => setIsProfileMenuOpen((open) => !open)}
-                className="flex w-full items-center justify-between rounded-2xl border border-white/20 bg-white/5 px-3 py-2 text-xs sm:text-sm font-semibold text-white/80 hover:border-white/40 hover:bg-white/10 transition"
+                className="flex w-full items-center justify-between rounded-2xl border border-white/25 bg-white/10 px-3 py-2 text-xs sm:text-sm font-semibold text-white/90 hover:border-white/40 hover:bg-white/20 transition"
               >
                 <span className="truncate">{currentProfileLabel}</span>
-                <span className="text-[10px] uppercase tracking-[0.2em] text-white/50">
+                <span className="text-[10px] uppercase tracking-[0.2em] text-white/60">
                   Select profile
                 </span>
               </button>
@@ -305,6 +283,13 @@ const BulkModePage = ({ onBack }) => {
                 </Motion.div>
               )}
             </div>
+            <div className="flex items-center gap-2 text-sm text-white/70 order-1 sm:order-2">
+              <Users className="h-4 w-4 text-white/60" />
+              <span>
+                {profiles.length} profile
+                {profiles.length === 1 ? "" : "s"} processed.
+              </span>
+            </div>
           </Motion.div>
 
           <StatsPanel
@@ -348,9 +333,9 @@ const BulkModePage = ({ onBack }) => {
         <button
           type="button"
           onClick={() => setIsLoadingVisible(true)}
-          className="fixed bottom-5 right-5 z-30 inline-flex items-center gap-2 rounded-full border border-white/30 bg-black/70 px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.25em] text-white/80 hover:bg-black hover:text-white transition-colors"
+          className="fixed bottom-5 right-5 z-30 inline-flex items-center gap-2 rounded-full border border-white/30 bg-black/70 px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.25em] text-white/80 hover:bg-black hover:text-white transition-colors animate-pulse"
         >
-          <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+          <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
           Show loading panel
         </button>
       )}
@@ -359,5 +344,3 @@ const BulkModePage = ({ onBack }) => {
 };
 
 export default BulkModePage;
-
-

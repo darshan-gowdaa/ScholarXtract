@@ -1,13 +1,27 @@
 // src/App.jsx
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import {
+  HeroSkeleton,
+  InterfaceSkeleton,
+  BulkSkeleton,
+  LoadingSkeleton,
+} from "./components/Skeletons.jsx";
 import { ToastContainer, Slide } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
-import Hero from "./components/Hero.jsx";
-import ResultTable from "./components/ResultTable.jsx";
-import LoadingPanel from "./components/LoadingPanel.jsx";
-import ScholarForm from "./components/ScholarForm.jsx";
-import StatsPanel from "./components/StatsPanel.jsx";
-import BulkModePage from "./components/BulkModePage.jsx";
+import { Analytics } from "@vercel/analytics/react";
+const Hero = lazy(() => import("./components/Hero.jsx"));
+const ResultTable = lazy(() => import("./components/ResultTable.jsx"));
+const LoadingPanel = lazy(() => import("./components/LoadingPanel.jsx"));
+const ScholarForm = lazy(() => import("./components/ScholarForm.jsx"));
+const StatsPanel = lazy(() => import("./components/StatsPanel.jsx"));
 import {
   EXAMPLE_URL,
   QUOTES,
@@ -16,6 +30,9 @@ import {
 } from "./constants/appConstants.js";
 import useQuoteTicker from "./hooks/useQuoteTicker.js";
 import useScholarScraper from "./hooks/useScholarScraper.js";
+import useBulkScholarQueue from "./hooks/useBulkScholarQueue.js";
+
+const BulkModePage = lazy(() => import("./components/BulkModePage.jsx"));
 
 function App() {
   const statsPanelRef = useRef(null);
@@ -39,6 +56,7 @@ function App() {
   } = useScholarScraper();
 
   const quoteIndex = useQuoteTicker(isLoading, QUOTES.length);
+  const bulkQueue = useBulkScholarQueue("fast");
   const handleSingleScrape = useCallback(
     (event) => {
       setActiveYearFilter(null);
@@ -72,10 +90,12 @@ function App() {
   return (
     <div className="min-h-screen bg-ink bg-hero-gradient text-white">
       <main className="mx-auto flex w-full max-w-6xl flex-col gap-4 sm:gap-8 px-3 sm:px-4 pb-12 sm:pb-16 pt-6 sm:pt-10 md:pt-12">
-        <Hero onOpenBulkMode={() => setActiveView("bulk")} />
+        <Suspense fallback={<HeroSkeleton />}> 
+          <Hero activeView={activeView} onChangeView={setActiveView} />
+        </Suspense>
 
         {activeView === "single" ? (
-          <>
+          <Suspense fallback={<InterfaceSkeleton />}>
             <ScholarForm
               profileUrl={profileUrl}
               scrapeMode={scrapeMode}
@@ -111,14 +131,21 @@ function App() {
               activeYear={activeYearFilter}
               onClearYearFilter={() => setActiveYearFilter(null)}
             />
-          </>
+          </Suspense>
         ) : (
-          <BulkModePage onBack={() => setActiveView("single")} />
+          <Suspense fallback={<BulkSkeleton />}>
+            <BulkModePage
+              onBack={() => setActiveView("single")}
+              bulkQueue={bulkQueue}
+            />
+          </Suspense>
         )}
       </main>
 
       {isLoading && (
-        <LoadingPanel quote={QUOTES[quoteIndex]} progressLogs={progressLogs} />
+        <Suspense fallback={<LoadingSkeleton />}>
+          <LoadingPanel quote={QUOTES[quoteIndex]} progressLogs={progressLogs} />
+        </Suspense>
       )}
 
       <ToastContainer
@@ -140,6 +167,7 @@ function App() {
           `${defaultClassName} ios-toast-progress`
         }
       />
+      <Analytics />
     </div>
   );
 }

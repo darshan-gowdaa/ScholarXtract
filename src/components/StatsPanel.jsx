@@ -169,10 +169,6 @@ const StatsPanel = forwardRef(
                 <h3 className="mt-2 text-2xl sm:text-3xl font-semibold text-white break-words">
                   {scholarName}
                 </h3>
-                <p className="mt-2 text-sm text-white/70">
-                  Snapshot includes {articlesLength} publications and{" "}
-                  {totalCitations} citations.
-                </p>
               </div>
               {downloadReady && (
                 <button
