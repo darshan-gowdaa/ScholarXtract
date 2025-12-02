@@ -4,12 +4,12 @@ import { motion as Motion } from "framer-motion";
 import { Users, Download, Loader2 } from "lucide-react";
 import { toast } from "react-toastify";
 
-import BulkUploadPanel from "./BulkUploadPanel.jsx";
-import BulkImportDialog from "./BulkImportDialog.jsx";
-import ResultTable from "./ResultTable.jsx";
-import StatsPanel from "./StatsPanel.jsx";
-import LoadingPanel from "./LoadingPanel.jsx";
-import { QUOTES, baseToastConfig } from "../constants/appConstants.js";
+import BulkUploadPanel from "../BulkUploadPanel.jsx";
+import BulkImportDialog from "../BulkImportDialog.jsx";
+import ResultTable from "../ResultTable.jsx";
+import StatsPanel from "../StatsPanel.jsx";
+import LoadingPanel from "../LoadingPanel.jsx";
+import { QUOTES, baseToastConfig } from "../../constants/appConstants.js";
 
 const computeMetrics = (articles) => {
   const totalCitations = articles.reduce((sum, a) => sum + Number(a.citedBy || 0), 0);

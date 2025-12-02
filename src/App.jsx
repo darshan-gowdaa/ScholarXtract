@@ -36,7 +36,7 @@ import {
 import useScholarScraper from "./hooks/useScholarScraper.js";
 import useBulkScholarQueue from "./hooks/useBulkScholarQueue.js";
 
-const BulkModePage = lazy(() => import("./components/BulkModePage.jsx"));
+const BulkModePage = lazy(() => import("./components/BulkModePage/BulkModePage.jsx"));
 
 const viewSlideVariants = {
   enter: (direction) => ({
