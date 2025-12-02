@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { AnimatePresence, motion as Motion } from "framer-motion";
 import {
   HeroSkeleton,
   InterfaceSkeleton,
@@ -37,11 +38,28 @@ import useBulkScholarQueue from "./hooks/useBulkScholarQueue.js";
 
 const BulkModePage = lazy(() => import("./components/BulkModePage.jsx"));
 
+const viewSlideVariants = {
+  enter: (direction) => ({
+    opacity: 0,
+    x: direction > 0 ? 28 : -28,
+  }),
+  center: {
+    opacity: 1,
+    x: 0,
+  },
+  exit: (direction) => ({
+    opacity: 0,
+    x: direction > 0 ? -28 : 28,
+  }),
+};
+
 function App() {
   const statsPanelRef = useRef(null);
   const [activeYearFilter, setActiveYearFilter] = useState(null);
   const [activeView, setActiveView] = useState("single"); // "single" | "bulk"
+  const [viewDirection, setViewDirection] = useState(1);
   const [heroReady, setHeroReady] = useState(false);
+  const [isImportDialogOpen, setIsImportDialogOpen] = useState(false);
   const {
     state: {
       profileUrl,
@@ -67,6 +85,17 @@ function App() {
     },
     [handleScrape]
   );
+  const handleChangeView = (nextView) => {
+    // Map views to an index so we can infer direction (left/right)
+    const order = ["single", "bulk"];
+    const currentIndex = order.indexOf(activeView);
+    const nextIndex = order.indexOf(nextView);
+    if (nextIndex !== -1 && currentIndex !== -1) {
+      setViewDirection(nextIndex > currentIndex ? 1 : -1);
+    }
+    setActiveView(nextView);
+  };
+
   const openScholarSearch = () => {
     window.open("https://scholar.google.com", "_blank", "noopener,noreferrer");
   };
@@ -96,59 +125,75 @@ function App() {
         <Suspense fallback={<HeroSkeleton />}>
           <Hero
             activeView={activeView}
-            onChangeView={setActiveView}
+            onChangeView={handleChangeView}
             onReady={() => setHeroReady(true)}
           />
         </Suspense>
 
-        {heroReady &&
-        activeView === "single" ? (
-          <Suspense fallback={<InterfaceSkeleton />}>
-            <ScholarForm
-              profileUrl={profileUrl}
-              scrapeMode={scrapeMode}
-              isLoading={isLoading}
-              downloadReady={downloadReady}
-              hasUrlInput={hasUrlInput}
-              exampleUrl={EXAMPLE_URL}
-              onSubmit={handleSingleScrape}
-              onDownload={handleDownload}
-              onSetProfileUrl={setProfileUrl}
-              onSetScrapeMode={setScrapeMode}
-              openScholarSearch={openScholarSearch}
-            />
+        <AnimatePresence mode="wait">
+          {heroReady && (
+            <Motion.section
+              key={activeView}
+              custom={viewDirection}
+              variants={viewSlideVariants}
+              initial="enter"
+              animate="center"
+              exit="exit"
+              transition={{ type: "spring", stiffness: 300, damping: 30 }}
+              className="mt-1"
+            >
+              {activeView === "single" ? (
+                <Suspense fallback={<InterfaceSkeleton />}>
+                  <ScholarForm
+                    profileUrl={profileUrl}
+                    scrapeMode={scrapeMode}
+                    isLoading={isLoading}
+                    downloadReady={downloadReady}
+                    hasUrlInput={hasUrlInput}
+                    exampleUrl={EXAMPLE_URL}
+                    onSubmit={handleSingleScrape}
+                    onDownload={handleDownload}
+                    onSetProfileUrl={setProfileUrl}
+                    onSetScrapeMode={setScrapeMode}
+                    openScholarSearch={openScholarSearch}
+                  />
 
-            {/* StatsPanel positioned immediately after ScholarForm */}
-            {downloadReady && (
-              <StatsPanel
-                ref={statsPanelRef}
-                articlesLength={articles.length}
-                totalCitations={totalCitations}
-                yearlyStats={yearlyStats}
-                activeYear={activeYearFilter}
-                onSelectYear={setActiveYearFilter}
-                scholarName={scholarName}
-                downloadReady={downloadReady}
-                onDownload={handleDownload}
-              />
-            )}
+                  {downloadReady && (
+                    <StatsPanel
+                      ref={statsPanelRef}
+                      articlesLength={articles.length}
+                      totalCitations={totalCitations}
+                      yearlyStats={yearlyStats}
+                      activeYear={activeYearFilter}
+                      onSelectYear={setActiveYearFilter}
+                      scholarName={scholarName}
+                      downloadReady={downloadReady}
+                      onDownload={handleDownload}
+                    />
+                  )}
 
-            <ResultTable
-              articles={filteredArticles}
-              totalCount={articles.length}
-              activeYear={activeYearFilter}
-              profileLabel={scholarName || "Scholar profile"}
-              onClearYearFilter={() => setActiveYearFilter(null)}
-            />
-          </Suspense>
-        ) : heroReady ? (
-          <Suspense fallback={<BulkSkeleton />}>
-            <BulkModePage
-              onBack={() => setActiveView("single")}
-              bulkQueue={bulkQueue}
-            />
-          </Suspense>
-        ) : null}
+                  <ResultTable
+                    articles={filteredArticles}
+                    totalCount={articles.length}
+                    activeYear={activeYearFilter}
+                    profileLabel={scholarName || "Scholar profile"}
+                    onClearYearFilter={() => setActiveYearFilter(null)}
+                  />
+                </Suspense>
+              ) : (
+                <Suspense fallback={<BulkSkeleton />}>
+                  <BulkModePage
+                    onBack={() => setActiveView("single")}
+                    bulkQueue={bulkQueue}
+                    isImportDialogOpen={isImportDialogOpen}
+                    onOpenImportDialog={() => setIsImportDialogOpen(true)}
+                    onCloseImportDialog={() => setIsImportDialogOpen(false)}
+                  />
+                </Suspense>
+              )}
+            </Motion.section>
+          )}
+        </AnimatePresence>
       </main>
 
       {isLoading && (
@@ -169,6 +214,7 @@ function App() {
         pauseOnHover={false}
         pauseOnFocusLoss={false}
         draggable={false}
+        hideProgressBar={baseToastConfig.hideProgressBar}
         toastClassName={({ defaultClassName }) =>
           `${defaultClassName} ios-toast`
         }

@@ -2,7 +2,8 @@
 import { forwardRef, useEffect, useMemo, useState, useRef } from "react";
 import { motion as Motion } from "framer-motion";
 import { Download, ChevronRight, ChevronLeft } from "lucide-react";
-import StatCard, { accentMap } from "./StatCard.jsx";
+import StatCard from "./StatCard.jsx";
+import accentMap from "./accentMap.js";
 
 const numberFormatter = new Intl.NumberFormat("en-US");
 
@@ -141,13 +142,17 @@ const StatsPanel = forwardRef(
       [yearlyStats]
     );
 
+    // Highlight the download button briefly when a new workbook is ready.
     useEffect(() => {
       if (!downloadReady) {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         setShowDownloadFlash(false);
         return undefined;
       }
       setShowDownloadFlash(true);
-      const timer = setTimeout(() => setShowDownloadFlash(false), 5000);
+      const timer = setTimeout(() => {
+        setShowDownloadFlash(false);
+      }, 5000);
       return () => clearTimeout(timer);
     }, [downloadReady]);
 

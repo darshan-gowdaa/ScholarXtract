@@ -6,7 +6,6 @@ import * as cheerio from "cheerio";
 
 dotenv.config();
 import {
-  getRandomHeaders,
   enforceRequestSpacing,
   fetchWithScraperAPI,
   buildPageUrl,
@@ -138,7 +137,7 @@ app.get("/api/health", (_, res) => {
 });
 
 app.post("/api/scrape", async (req, res) => {
-  const { profileUrl, maxPages = 5, delaySeconds = 10 } = req.body ?? {};
+  const { profileUrl, maxPages = 5 } = req.body ?? {};
 
   if (!profileUrl || !profileUrl.includes("scholar.google.com")) {
     return res

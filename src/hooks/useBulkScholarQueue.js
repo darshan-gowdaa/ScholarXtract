@@ -15,10 +15,41 @@ const MAX_BATCH_LINKS = 25;
 
 const normalizeUrl = (value) => {
   if (typeof value !== "string") return "";
-  const trimmed = value.trim();
-  if (!trimmed) return "";
-  if (!trimmed.includes("scholar.google.com/citations")) return "";
-  return trimmed;
+  const raw = String(value).trim();
+  if (!raw) return "";
+
+  // Only continue if the cell contains a Scholar citations URL somewhere.
+  const marker = "scholar.google.com/citations";
+  const markerIndex = raw.indexOf(marker);
+  if (markerIndex === -1) return "";
+
+  // Walk backwards from the marker to include the 'http(s)://...' part,
+  // stopping at separators like space, comma, angle bracket, or quote.
+  let start = markerIndex;
+  while (start > 0 && !/[\s,<"']/u.test(raw[start - 1])) {
+    start -= 1;
+  }
+
+  let candidate = raw.slice(start);
+
+  // Cut off anything after the URL: stop at the first separator.
+  const endMatch = candidate.search(/[\s>,")]/u);
+  if (endMatch !== -1) {
+    candidate = candidate.slice(0, endMatch);
+  }
+
+  // Strip wrapping angle brackets if present, e.g. <https://...>
+  candidate = candidate.replace(/^</u, "").replace(/>$/u, "");
+
+  const url = candidate.trim();
+  if (!url) return "";
+
+  // Ensure it starts with a scheme so fetch() and backend receive a clean URL.
+  if (!/^https?:\/\//iu.test(url)) {
+    return `https://${url}`;
+  }
+
+  return url;
 };
 
 const sanitizeSheetName = (label, fallbackIndex) => {
@@ -68,14 +99,25 @@ const useBulkScholarQueue = (scrapeMode) => {
     setBatchJobs((prev) => prev.filter((job) => job.id !== jobId));
   }, []);
 
-  const handleWorkbookSelection = useCallback(async (file) => {
+  const handleWorkbookSelection = useCallback(async (file, options = {}) => {
+    const {
+      sourceId = null,
+      sourceType = "file-upload",
+      onImported,
+    } = options;
     if (!file) return;
 
     if (!SUPPORTED_EXTENSIONS.test(file.name)) {
-      setBannerMessage({
-        type: "error",
-        text: "Please upload an Excel or CSV file (.xlsx, .xls, .csv).",
-      });
+      try {
+        toast.error(
+          "Please upload an Excel or CSV file (.xlsx, .xls, .csv).",
+          {
+            ...baseToastConfig,
+          }
+        );
+      } catch {
+        /* ignore toast errors */
+      }
       return;
     }
 
@@ -108,6 +150,43 @@ const useBulkScholarQueue = (scrapeMode) => {
               }
             }
 
+            // Fallback for CSV rows where the entire "S.No,Name,URL" is in a single cell,
+            // e.g. "1,Puneeth,<https://scholar.google.com/citations?...>"
+            if (!labelCandidate && typeof cell === "string") {
+              const beforeUrl = cell.split("scholar.google.com/citations")[0];
+              if (beforeUrl) {
+                const parts = beforeUrl
+                  .split(",")
+                  .map((part) => String(part).trim())
+                  .filter(Boolean);
+
+                // Walk from right to left and pick the first token that looks like a name:
+                // - not a URL fragment
+                // - not just a number (S.No)
+                // - not something that normalizes to a Scholar URL
+                for (let index = parts.length - 1; index >= 0; index -= 1) {
+                  const token = parts[index];
+                  if (!token) continue;
+
+                  const lower = token.toLowerCase();
+                  const looksLikeUrl =
+                    lower.startsWith("http://") ||
+                    lower.startsWith("https://") ||
+                    lower.startsWith("<http://") ||
+                    lower.startsWith("<https://") ||
+                    lower.includes("scholar.google.com");
+                  const isNumber = /^[0-9]+$/u.test(token);
+
+                  if (looksLikeUrl || isNumber || normalizeUrl(token)) {
+                    continue;
+                  }
+
+                  labelCandidate = token;
+                  break;
+                }
+              }
+            }
+
             if (!entriesByUrl.has(url)) {
               entriesByUrl.set(url, {
                 url,
@@ -124,36 +203,65 @@ const useBulkScholarQueue = (scrapeMode) => {
         setBatchResults([]);
         setBatchDownloadReady(false);
         setUploadError("No Google Scholar profile links found in that file.");
-        setBannerMessage({
-          type: "error",
-          text: "No Google Scholar profile links were detected. Make sure at least one cell contains a full citations URL.",
-        });
+        try {
+          toast.error(
+            "No Google Scholar profile links were detected. Make sure at least one cell contains a full citations URL.",
+            {
+              ...baseToastConfig,
+            }
+          );
+        } catch {
+          /* ignore toast errors */
+        }
         return;
       }
 
       if (uniqueEntries.length > MAX_BATCH_LINKS) {
-        setUploadError(
-          `Found ${uniqueEntries.length} links. Only the first ${MAX_BATCH_LINKS} will be queued.`
-        );
+        const message = `Found ${uniqueEntries.length} links. Only the first ${MAX_BATCH_LINKS} will be queued.`;
+        setUploadError(message);
+        try {
+          toast.warn(message, {
+            ...baseToastConfig,
+          });
+        } catch {
+          /* ignore toast errors */
+        }
       } else {
         setUploadError("");
       }
-      setBannerMessage({
-        type: "info",
-        text: `Queued ${Math.min(
-          uniqueEntries.length,
-          MAX_BATCH_LINKS
-        )} profile link(s). Start the batch when you're ready.`,
-      });
+      try {
+        toast.info(
+          `Queued ${Math.min(
+            uniqueEntries.length,
+            MAX_BATCH_LINKS
+          )} profile link(s). Start the batch when you're ready.`,
+          {
+            ...baseToastConfig,
+          }
+        );
+      } catch {
+        /* ignore toast errors */
+      }
 
       const selected = uniqueEntries.slice(0, MAX_BATCH_LINKS);
       const timestamp = Date.now();
+
+      if (typeof onImported === "function") {
+        onImported({
+          rows: selected,
+          sourceId,
+          sourceType,
+        });
+      }
+
       setBatchJobs(
         selected.map((entry, index) => ({
           id: `${timestamp}-${index}`,
-          url: entry.url,
+          // Ensure any lingering whitespace around links is removed
+          url: typeof entry.url === "string" ? entry.url.trim() : entry.url,
           status: "pending",
-          profileName: entry.label || "",
+          profileName:
+            typeof entry.label === "string" ? entry.label.trim() : entry.label || "",
           records: 0,
           error: "",
         }))
@@ -163,19 +271,31 @@ const useBulkScholarQueue = (scrapeMode) => {
       setHasAutoDownloadedBatch(false);
     } catch (error) {
       console.error("[useBulkScholarQueue] Failed to parse workbook", error);
-      setBannerMessage({
-        type: "error",
-        text: "Unable to read that workbook. Try exporting again or upload a simpler sheet with just the profile URLs.",
-      });
+      try {
+        toast.error(
+          "Unable to read that workbook. Try exporting again or upload a simpler sheet with just the profile URLs.",
+          {
+            ...baseToastConfig,
+          }
+        );
+      } catch {
+        /* ignore toast errors */
+      }
     }
   }, []);
 
   const startBatchScrape = useCallback(async () => {
     if (!batchJobs.length) {
-      setBannerMessage({
-        type: "error",
-        text: "Upload a workbook with at least one Google Scholar profile link before starting the batch.",
-      });
+      try {
+        toast.error(
+          "Upload a workbook with at least one Google Scholar profile link before starting the batch.",
+          {
+            ...baseToastConfig,
+          }
+        );
+      } catch {
+        /* ignore toast errors */
+      }
       return;
     }
 
@@ -263,15 +383,17 @@ const useBulkScholarQueue = (scrapeMode) => {
     if (results.some((item) => item.articles.length)) {
       setBatchDownloadReady(true);
       setHasAutoDownloadedBatch(false);
-      setBannerMessage({
-        type: "success",
-        text: "Batch complete. You can inspect the profiles below or download the combined Excel workbook.",
-      });
+      try {
+        toast.success(
+          "Batch complete. You can inspect the profiles below or download the combined Excel workbook.",
+          {
+            ...baseToastConfig,
+          }
+        );
+      } catch {
+        /* ignore toast errors */
+      }
     } else {
-      setBannerMessage({
-        type: "error",
-        text: "Batch finished, but all profiles failed to scrape. Hover individual rows to see their error messages.",
-      });
       try {
         toast.error(
           "Batch finished but no profiles were successfully scraped.",
@@ -279,16 +401,24 @@ const useBulkScholarQueue = (scrapeMode) => {
             ...baseToastConfig,
           }
         );
-      } catch (e) {}
+      } catch {
+        /* ignore toast errors */
+      }
     }
   }, [batchJobs, isBatchRunning, scrapeMode]);
 
   const handleBatchDownload = useCallback(() => {
     if (!batchResults.length) {
-      setBannerMessage({
-        type: "error",
-        text: "Run a batch scrape before attempting to download the workbook.",
-      });
+      try {
+        toast.error(
+          "Run a batch scrape before attempting to download the workbook.",
+          {
+            ...baseToastConfig,
+          }
+        );
+      } catch {
+        /* ignore toast errors */
+      }
       return;
     }
 
@@ -328,15 +458,13 @@ const useBulkScholarQueue = (scrapeMode) => {
 
     writeFileXLSX(workbook, buildWorkbookFileName());
     setHasAutoDownloadedBatch(true);
-    setBannerMessage({
-      type: "success",
-      text: "Workbook saved. Check your browser downloads to open it in Excel.",
-    });
     try {
       toast.success("Download completed.", {
         ...baseToastConfig,
       });
-    } catch (e) {}
+    } catch {
+      /* ignore toast errors */
+    }
   }, [batchDownloadReady, batchJobs, batchResults]);
 
   return {

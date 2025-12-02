@@ -41,7 +41,11 @@ const ResultTable = ({
   const scrollContainerRef = useRef(null);
   const ITEMS_PER_LOAD = 50;
 
-  useEffect(() => setVisibleCount(50), [articles.length, activeYear]);
+  // Reset visible items when the dataset or active year changes.
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setVisibleCount(() => ITEMS_PER_LOAD);
+  }, [articles.length, activeYear]);
 
   const sortedArticles = useMemo(() => {
     const { key, direction } = sortConfig;

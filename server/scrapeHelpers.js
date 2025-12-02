@@ -1,6 +1,5 @@
 // server/scrapeHelpers.js
 import axios from "axios";
-import * as cheerio from "cheerio";
 
 export const BASE_URL = "https://scholar.google.com";
 

@@ -15,7 +15,10 @@ const useQuoteTicker = (isActive, totalQuotes, interval = 4000) => {
 
   // Snap back to the first quote after every run.
   useEffect(() => {
-    if (!isActive) setIndex(0);
+    if (!isActive) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setIndex(0);
+    }
   }, [isActive]);
 
   return index;

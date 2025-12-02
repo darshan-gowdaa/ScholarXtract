@@ -108,6 +108,7 @@ export const baseToastConfig = {
   theme: "dark",
   autoClose: 4000,
   pauseOnHover: false,
+  hideProgressBar: true,
 };
 
 export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
