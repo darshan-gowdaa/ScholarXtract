@@ -109,14 +109,22 @@ export const parseArticles = ($) => {
   return articles;
 };
 
-const getRandomScraperApiKey = () => {
+const getAllScraperApiKeys = () => {
   const envKeys = [
     { value: process.env.SCRAPER_API_KEY, label: "SCRAPER_API_KEY" },
     { value: process.env.SCRAPER_API_KEY2, label: "SCRAPER_API_KEY2" },
     { value: process.env.SCRAPER_API_KEY3, label: "SCRAPER_API_KEY3" },
     { value: process.env.SCRAPER_API_KEY4, label: "SCRAPER_API_KEY4" },
     { value: process.env.SCRAPER_API_KEY5, label: "SCRAPER_API_KEY5" },
+    { value: process.env.SCRAPER_API_KEY6, label: "SCRAPER_API_KEY6" },
+    { value: process.env.SCRAPER_API_KEY7, label: "SCRAPER_API_KEY7" },
+    { value: process.env.SCRAPER_API_KEY8, label: "SCRAPER_API_KEY8" },
   ].filter((entry) => Boolean(entry.value));
+  return envKeys;
+};
+
+const getRandomScraperApiKey = () => {
+  const envKeys = getAllScraperApiKeys();
   if (!envKeys.length) {
     return null;
   }
@@ -125,125 +133,141 @@ const getRandomScraperApiKey = () => {
 
 export const fetchWithScraperAPI = async (pageUrl, retries = 3) => {
   const endpoint = "https://api.scraperapi.com";
+  const allKeys = getAllScraperApiKeys();
 
-  for (let attempt = 0; attempt < retries; attempt += 1) {
-    const apiKeyEntry = getRandomScraperApiKey();
-    if (!apiKeyEntry) {
-      const err = new Error(
-        "ScraperAPI keys not configured. Provide at least one SCRAPER_API_KEY env (SCRAPER_API_KEY..SCRAPER_API_KEY4)."
-      );
-      err.code = "NO_PROXY_KEY";
-      throw err;
-    }
-
-    console.log(
-      `[fetchWithScraperAPI] Using ${apiKeyEntry.label} (attempt ${
-        attempt + 1
-      }/${retries})`
+  if (!allKeys.length) {
+    const err = new Error(
+      "ScraperAPI keys not configured. Provide at least one SCRAPER_API_KEY env."
     );
+    err.code = "NO_PROXY_KEY";
+    throw err;
+  }
 
-    const payload = {
-      api_key: apiKeyEntry.value,
-      url: pageUrl,
-    };
+  // Shuffle keys to randomize order, but try all of them
+  const shuffledKeys = [...allKeys].sort(() => Math.random() - 0.5);
+  const failedKeys = [];
 
-    try {
-      const response = await axios.get(endpoint, {
-        params: payload,
-        timeout: 60000,
-        validateStatus: () => true,
-      });
-      response.scraperApiKeyLabel = apiKeyEntry.label;
+  // Try each key with retries
+  for (let keyIndex = 0; keyIndex < shuffledKeys.length; keyIndex += 1) {
+    const apiKeyEntry = shuffledKeys[keyIndex];
 
-      if (response.status >= 200 && response.status < 300) {
-        return response;
-      }
-
-      if (
-        (response.status === 429 || response.status === 503) &&
-        attempt < retries - 1
-      ) {
-        const waitMs = Math.pow(2, attempt) * 1000 + Math.random() * 500;
-        console.log(
-          `[fetchWithScraperAPI] ${
-            response.status
-          } from ScraperAPI, retrying in ${waitMs.toFixed(0)}ms (attempt ${
-            attempt + 1
-          }/${retries})`
-        );
-        await delay(waitMs);
-        continue;
-      }
-
-      const status = response.status;
-      const body = response.data;
-      const msg =
-        body && typeof body === "object"
-          ? JSON.stringify(body)
-          : `HTTP ${status}`;
-      const e = new Error(`ScraperAPI error (${status}): ${msg}`);
-      e.code = "PROXY_ERROR";
-      e.statusCode = status;
-      e.proxyBody = body;
-      e.proxyKeyLabel = apiKeyEntry.label;
-      throw e;
-    } catch (err) {
-      if (err.code === "PROXY_ERROR") {
-        // Preserve the original proxy error without re-wrapping so status/code survive.
-        err.proxyKeyLabel = err.proxyKeyLabel || apiKeyEntry.label;
-        throw err;
-      }
-
-      if (
-        err.code === "PROXY_ERROR" &&
-        (err.statusCode === 429 || err.statusCode === 503) &&
-        attempt < retries - 1
-      ) {
-        const waitMs = Math.pow(2, attempt) * 1000 + Math.random() * 500;
-        console.log(
-          `[fetchWithScraperAPI] Proxy error, retrying in ${waitMs.toFixed(
-            0
-          )}ms (attempt ${attempt + 1}/${retries}): ${err.message}`
-        );
-        await delay(waitMs);
-        continue;
-      }
-
-      if (
-        attempt < retries - 1 &&
-        (err.code === "ECONNREFUSED" ||
-          err.code === "ETIMEDOUT" ||
-          err.code === "ENOTFOUND")
-      ) {
-        const waitMs = Math.pow(2, attempt) * 1000 + Math.random() * 500;
-        console.log(
-          `[fetchWithScraperAPI] Network error ${
-            err.code
-          }, retrying in ${waitMs.toFixed(0)}ms`
-        );
-        await delay(waitMs);
-        continue;
-      }
-
-      const status = err?.response?.status;
-      const body = err?.response?.data;
-      const message =
-        body && typeof body === "object"
-          ? JSON.stringify(body)
-          : err.message || "Proxy request failed";
-      const e = new Error(
-        `ScraperAPI error (${status || "network error"}): ${message}`
+    for (let attempt = 0; attempt < retries; attempt += 1) {
+      console.log(
+        `[fetchWithScraperAPI] Using ${apiKeyEntry.label} (key ${keyIndex + 1}/${shuffledKeys.length}, attempt ${attempt + 1}/${retries})`
       );
-      e.code = "PROXY_ERROR";
-      e.statusCode = status || 502;
-      e.proxyBody = body;
-      e.proxyKeyLabel = apiKeyEntry.label;
-      throw e;
+
+      const payload = {
+        api_key: apiKeyEntry.value,
+        url: pageUrl,
+      };
+
+      try {
+        const response = await axios.get(endpoint, {
+          params: payload,
+          timeout: 60000,
+          validateStatus: () => true,
+        });
+        response.scraperApiKeyLabel = apiKeyEntry.label;
+
+        if (response.status >= 200 && response.status < 300) {
+          console.log(
+            `[fetchWithScraperAPI] Success with ${apiKeyEntry.label}`
+          );
+          return response;
+        }
+
+        // Handle rate limiting - retry with same key
+        if (response.status === 429 || response.status === 503) {
+          if (attempt < retries - 1) {
+            const waitMs = Math.pow(2, attempt) * 1000 + Math.random() * 500;
+            console.log(
+              `[fetchWithScraperAPI] ${response.status} from ScraperAPI, retrying ${apiKeyEntry.label} in ${waitMs.toFixed(0)}ms`
+            );
+            await delay(waitMs);
+            continue;
+          }
+        }
+
+        // For 403 (blocked/credits exhausted), try next key
+        if (response.status === 403) {
+          console.log(
+            `[fetchWithScraperAPI] ${apiKeyEntry.label} returned 403 (blocked/credits exhausted), trying next key`
+          );
+          failedKeys.push(apiKeyEntry.label);
+          break; // Break out of retry loop, try next key
+        }
+
+        // Other errors - don't try next key, just throw
+        const status = response.status;
+        const body = response.data;
+        const msg =
+          body && typeof body === "object"
+            ? JSON.stringify(body)
+            : `HTTP ${status}`;
+        const e = new Error(`ScraperAPI error (${status}): ${msg}`);
+        e.code = "PROXY_ERROR";
+        e.statusCode = status;
+        e.proxyBody = body;
+        e.proxyKeyLabel = apiKeyEntry.label;
+        throw e;
+      } catch (err) {
+        // Network errors - retry with same key
+        if (
+          (err.code === "ECONNREFUSED" ||
+            err.code === "ETIMEDOUT" ||
+            err.code === "ENOTFOUND") &&
+          attempt < retries - 1
+        ) {
+          const waitMs = Math.pow(2, attempt) * 1000 + Math.random() * 500;
+          console.log(
+            `[fetchWithScraperAPI] Network error ${err.code} with ${apiKeyEntry.label}, retrying in ${waitMs.toFixed(0)}ms`
+          );
+          await delay(waitMs);
+          continue;
+        }
+
+        // If it's a 403 error, try next key
+        const status = err?.response?.status || err?.statusCode;
+        if (status === 403) {
+          console.log(
+            `[fetchWithScraperAPI] ${apiKeyEntry.label} failed with 403, trying next key`
+          );
+          failedKeys.push(apiKeyEntry.label);
+          // If there are more keys, try the next one
+          if (keyIndex < shuffledKeys.length - 1) {
+            break; // Break out of retry loop, try next key
+          }
+          // This was the last key, all keys exhausted
+          const e = new Error("All ScraperAPI keys exhausted");
+          e.code = "CREDITS_EXHAUSTED";
+          e.statusCode = 403;
+          e.failedKeys = failedKeys;
+          throw e;
+        }
+
+        // For other errors (non-403), don't try next key - just throw
+        const body = err?.response?.data || err?.proxyBody;
+        const message =
+          body && typeof body === "object"
+            ? JSON.stringify(body)
+            : err.message || "Proxy request failed";
+        const e = new Error(
+          `ScraperAPI error (${status || "network error"}): ${message}`
+        );
+        e.code = "PROXY_ERROR";
+        e.statusCode = status || 502;
+        e.proxyBody = body;
+        e.proxyKeyLabel = apiKeyEntry.label;
+        e.failedKeys = failedKeys;
+        throw e;
+      }
     }
   }
 
-  const e = new Error("ScraperAPI unavailable after multiple retries");
-  e.code = "PROXY_ERROR";
-  e.statusCode = 503;
+  // All keys exhausted
+  const e = new Error("All ScraperAPI keys exhausted");
+  e.code = "CREDITS_EXHAUSTED";
+  e.statusCode = 403;
+  e.failedKeys = failedKeys;
   throw e;
 };
