@@ -185,8 +185,15 @@ export const fetchWithScraperAPI = async (pageUrl, retries = 3) => {
       e.code = "PROXY_ERROR";
       e.statusCode = status;
       e.proxyBody = body;
+      e.proxyKeyLabel = apiKeyEntry.label;
       throw e;
     } catch (err) {
+      if (err.code === "PROXY_ERROR") {
+        // Preserve the original proxy error without re-wrapping so status/code survive.
+        err.proxyKeyLabel = err.proxyKeyLabel || apiKeyEntry.label;
+        throw err;
+      }
+
       if (
         err.code === "PROXY_ERROR" &&
         (err.statusCode === 429 || err.statusCode === 503) &&
@@ -230,6 +237,7 @@ export const fetchWithScraperAPI = async (pageUrl, retries = 3) => {
       e.code = "PROXY_ERROR";
       e.statusCode = status || 502;
       e.proxyBody = body;
+      e.proxyKeyLabel = apiKeyEntry.label;
       throw e;
     }
   }

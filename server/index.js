@@ -38,6 +38,7 @@ const fetchScholarPage = async (profileUrl, start = 0) => {
     );
   } catch (error) {
     const status = error?.response?.status;
+    const proxyKeyLabel = error?.proxyKeyLabel;
 
     console.error(
       "[fetchScholarPage] ScraperAPI request failed",
@@ -46,8 +47,12 @@ const fetchScholarPage = async (profileUrl, start = 0) => {
         status,
         error: error?.message,
         code: error?.code,
+        proxyKeyLabel,
       })
     );
+    if (proxyKeyLabel) {
+      error.proxyKeyLabel = proxyKeyLabel;
+    }
     throw error;
   }
 
@@ -176,6 +181,13 @@ app.post("/api/scrape", async (req, res) => {
 
     let message = error.message;
 
+    if (error.code === "PROXY_ERROR" && error.statusCode === 403) {
+      const proxyLabel = error.proxyKeyLabel ? ` (${error.proxyKeyLabel})` : "";
+      message =
+        "ScraperAPI returned 403 — the proxy key seems blocked or out of credits. Try another key or rotate credentials" +
+        proxyLabel;
+    }
+
     if (status === 403 && process.env.VERCEL === "1") {
       if (error.usedProxyAttempt) {
         message =
@@ -232,6 +244,13 @@ app.post("/api/scrape/page", async (req, res) => {
     }
 
     let message = error.message;
+
+    if (error.code === "PROXY_ERROR" && error.statusCode === 403) {
+      const proxyLabel = error.proxyKeyLabel ? ` (${error.proxyKeyLabel})` : "";
+      message =
+        "ScraperAPI returned 403 — the proxy key seems blocked or out of credits. Try another key or rotate credentials" +
+        proxyLabel;
+    }
 
     if (status === 403 && process.env.VERCEL === "1") {
       if (error.usedProxyAttempt) {
