@@ -8,7 +8,7 @@ import {
 } from "framer-motion";
 import { useEffect, useRef } from "react";
 import clsx from "clsx";
-import accentMap from "./accentMap.js";
+import accentMap from "../accentMap.js";
 
 const RollingNumber = ({ value, title }) => {
   const ref = useRef(null);

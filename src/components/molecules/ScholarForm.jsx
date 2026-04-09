@@ -12,7 +12,7 @@ import {
 import {
   SCRAPE_MODES,
   getRandomExampleUrl,
-} from "../constants/appConstants.js";
+} from "../../constants/appConstants.js";
 
 const ScholarForm = ({
   profileUrl,

@@ -2,8 +2,8 @@
 import { forwardRef, useEffect, useMemo, useState, useRef } from "react";
 import { motion as Motion } from "framer-motion";
 import { Download, ChevronRight, ChevronLeft } from "lucide-react";
-import StatCard from "./StatCard.jsx";
-import accentMap from "./accentMap.js";
+import StatCard from "../atoms/StatCard.jsx";
+import accentMap from "../accentMap.js";
 
 const numberFormatter = new Intl.NumberFormat("en-US");
 

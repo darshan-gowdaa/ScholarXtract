@@ -83,16 +83,25 @@ export const parseArticles = ($) => {
   $("tr.gsc_a_tr").each((_, row) => {
     const titleTag = $(row).find("a.gsc_a_at");
     const title = titleTag.text().trim();
-    const articleLink = titleTag.attr("href")
-      ? `${BASE_URL}${titleTag.attr("href")}`
+    const titleHref = titleTag.attr("href");
+    const articleLink = titleHref
+      ? titleHref.startsWith("http")
+        ? titleHref
+        : `${BASE_URL}${titleHref}`
       : "";
+      
     const grayDivs = $(row).find("div.gs_gray");
     const authors = grayDivs.eq(0).text().trim();
     const journalSource = grayDivs.eq(1).text().trim();
+    
     const citedTag = $(row).find("a.gsc_a_ac");
     const citedBy = citedTag.text().trim() || "0";
-    const citedByLink = citedTag.attr("href")
-      ? `${BASE_URL}${citedTag.attr("href")}`
+    
+    const citedHref = citedTag.attr("href");
+    const citedByLink = citedHref
+      ? citedHref.startsWith("http")
+        ? citedHref
+        : `${BASE_URL}${citedHref}`
       : "";
     const yearSpan = $(row).find("span.gsc_a_h");
     const year = yearSpan.text().trim();
@@ -123,13 +132,7 @@ const getAllScraperApiKeys = () => {
   return envKeys;
 };
 
-const getRandomScraperApiKey = () => {
-  const envKeys = getAllScraperApiKeys();
-  if (!envKeys.length) {
-    return null;
-  }
-  return envKeys[Math.floor(Math.random() * envKeys.length)];
-};
+
 
 export const fetchWithScraperAPI = async (pageUrl, retries = 3) => {
   const endpoint = "https://api.scraperapi.com";

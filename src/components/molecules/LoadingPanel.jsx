@@ -49,10 +49,7 @@ const LoadingPanel = ({ quote, progressLogs = [], onCancel, onHide }) => (
 
       {/* Show live scrape logs so folks trust the background work. */}
       {progressLogs.length > 0 && (
-        <Motion.div
-          initial={{ height: 0, opacity: 0 }}
-          animate={{ height: "auto", opacity: 1 }}
-          transition={{ duration: 0.3 }}
+        <div
           className="rounded-2xl border border-emerald-400/40 bg-black/90 p-3 sm:p-4 text-left text-xs sm:text-sm text-emerald-200 max-h-48 overflow-y-auto scrollbar-thin font-mono"
         >
           <p className="mb-2 text-[10px] uppercase tracking-[0.4em] text-emerald-400/80">
@@ -60,21 +57,18 @@ const LoadingPanel = ({ quote, progressLogs = [], onCancel, onHide }) => (
           </p>
           <ul className="space-y-1">
             {progressLogs.map((entry, index) => (
-              <Motion.li
+              <li
                 key={`${entry}-${index}`}
-                initial={{ opacity: 0, x: -10 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: index * 0.04 }}
-                className="flex items-start gap-2"
+                className="flex items-start gap-2 animate-[toastSlideIn_0.2s_ease-out_forwards]"
               >
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400/80 shrink-0 mt-0.5 animate-pulse" />
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400/80 shrink-0 mt-0.5" />
                 <span className="wrap-break-word text-[11px] sm:text-xs text-emerald-200/90">
                   {entry}
                 </span>
-              </Motion.li>
+              </li>
             ))}
           </ul>
-        </Motion.div>
+        </div>
       )}
 
       {/* Light quote keeps the wait from feeling dead. */}

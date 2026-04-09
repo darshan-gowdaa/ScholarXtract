@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { motion as Motion, AnimatePresence } from "framer-motion";
 import { Pencil, Trash2, Save, XCircle } from "lucide-react";
 import { toast } from "react-toastify";
-import { baseToastConfig } from "../constants/appConstants.js";
+import { baseToastConfig } from "../../constants/appConstants.js";
 
 const STORAGE_KEY = "scholarxtract.customCsvSources";
 

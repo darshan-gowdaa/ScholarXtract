@@ -8,20 +8,21 @@ import {
   useRef,
   useState,
 } from "react";
+import { Helmet } from "react-helmet-async";
 import { AnimatePresence, motion as Motion } from "framer-motion";
 import {
   HeroSkeleton,
   InterfaceSkeleton,
   BulkSkeleton,
   LoadingSkeleton,
-} from "./components/Skeletons.jsx";
+} from "./components/skeletons/Skeletons.jsx";
 import { ToastContainer, Slide } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
-const Hero = lazy(() => import("./components/Hero.jsx"));
-const ResultTable = lazy(() => import("./components/ResultTable.jsx"));
-const LoadingPanel = lazy(() => import("./components/LoadingPanel.jsx"));
-const ScholarForm = lazy(() => import("./components/ScholarForm.jsx"));
-const StatsPanel = lazy(() => import("./components/StatsPanel.jsx"));
+const Hero = lazy(() => import("./components/organisms/Hero.jsx"));
+const ResultTable = lazy(() => import("./components/organisms/ResultTable.jsx"));
+const LoadingPanel = lazy(() => import("./components/molecules/LoadingPanel.jsx"));
+const ScholarForm = lazy(() => import("./components/molecules/ScholarForm.jsx"));
+const StatsPanel = lazy(() => import("./components/organisms/StatsPanel.jsx"));
 
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/react";
@@ -36,7 +37,7 @@ import {
 import useScholarScraper from "./hooks/useScholarScraper.js";
 import useBulkScholarQueue from "./hooks/useBulkScholarQueue.js";
 
-const BulkModePage = lazy(() => import("./components/BulkModePage/BulkModePage.jsx"));
+const BulkModePage = lazy(() => import("./components/organisms/BulkModePage.jsx"));
 
 const viewSlideVariants = {
   enter: (direction) => ({
@@ -121,14 +122,37 @@ function App() {
 
   return (
     <div className="min-h-screen bg-ink bg-hero-gradient text-white">
+      <Helmet>
+        <title>DG | ScholarXtract - Advanced Academic Profiling</title>
+        <meta name="description" content="Extract titles, authors, and citations automatically from Google Scholar profiles." />
+        <meta property="og:title" content="DG | ScholarXtract" />
+        <meta property="og:description" content="Automate Google Scholar Profile extraction directly into massive Excel sheets." />
+        <meta property="og:type" content="website" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" content="DG | ScholarXtract" />
+        <script type="application/ld+json">
+          {`
+            {
+              "@context": "https://schema.org",
+              "@type": "WebApplication",
+              "name": "ScholarXtract",
+              "description": "Extract titles, authors, and citations automatically from Google Scholar profiles.",
+              "applicationCategory": "EducationalApplication",
+              "operatingSystem": "All"
+            }
+          `}
+        </script>
+      </Helmet>
       <main className="mx-auto flex w-full max-w-6xl flex-col gap-4 sm:gap-8 px-3 sm:px-4 pb-12 sm:pb-16 pt-6 sm:pt-10 md:pt-12">
-        <Suspense fallback={<HeroSkeleton />}>
-          <Hero
-            activeView={activeView}
-            onChangeView={handleChangeView}
-            onReady={() => setHeroReady(true)}
-          />
-        </Suspense>
+        <header>
+          <Suspense fallback={<HeroSkeleton />}>
+            <Hero
+              activeView={activeView}
+              onChangeView={handleChangeView}
+              onReady={() => setHeroReady(true)}
+            />
+          </Suspense>
+        </header>
 
         <AnimatePresence mode="wait">
           {heroReady && (

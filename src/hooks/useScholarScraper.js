@@ -173,7 +173,18 @@ const useScholarScraper = () => {
           ...baseToastConfig,
         });
       } catch (error) {
-        toast.error(error.message, { ...baseToastConfig });
+        let msg = error.message || "Something unusual happened. Please try again.";
+        if (msg.includes("ScraperAPI") || msg.includes("50") || msg.includes("BLOCKED")) {
+          msg = "Google Scholar's scrape guards blocked this request. It's a temporary hold—just wait ~60s and retry.";
+        } else if (msg.toLowerCase().includes("exhausted") || msg.includes("NO_PROXY") || msg.includes("Credits")) {
+          msg = "Proxy limits exhausted. The scraping layer needs a new API key rotation.";
+        } else if (msg.toLowerCase().includes("failed to fetch") || msg.includes("Network")) {
+          msg = "Network instability. Please ensure your connection is solid and retry.";
+        } else if (msg.includes("CAPTCHA")) {
+          msg = "Google Scholar popped a Captcha! Switching your IP proxy usually fixes this.";
+        }
+
+        toast.error(msg, { ...baseToastConfig });
       } finally {
         setIsLoading(false);
       }
