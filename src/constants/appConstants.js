@@ -1,10 +1,7 @@
 // src/constants/appConstants.js
-// Prefer env overrides but fall back to localhost for dev.
-export const API_URL =
-  import.meta.env.VITE_API_URL ||
-  (typeof window !== "undefined" && window.location.hostname === "localhost"
-    ? "http://localhost:5050"
-    : "");
+// In dev Vite proxies /api → localhost:5050 (same origin, no CORS).
+// In prod VITE_API_URL is injected by the host (or left empty for Vercel serverless).
+export const API_URL = import.meta.env.VITE_API_URL ?? "";
 
 // Christ univeristy faculty links
 export const EXAMPLE_URLS = [
