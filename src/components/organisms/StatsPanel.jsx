@@ -183,7 +183,7 @@ const StatsPanel = forwardRef(
               {downloadReady && (
                 <ExportMenu 
                   onExport={onDownload} 
-                  buttonText="Download" 
+                  buttonText="Export" 
                   buttonClass={`flex items-center gap-2 rounded-full border border-emerald-300/60 bg-emerald-500/90 px-4 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-ink shadow-lg transition-all duration-200 hover:bg-emerald-400 hover:shadow-[0_0_20px_rgba(52,211,153,0.3)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 cursor-pointer whitespace-nowrap ${
                     showDownloadFlash ? "download-flash" : ""
                   }`}

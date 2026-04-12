@@ -1,9 +1,10 @@
 import React, { useState, useRef, useEffect } from "react";
-import { Download, FileSpreadsheet, FileText, File } from "lucide-react";
+import { Download, FileSpreadsheet, FileText, File, Loader2 } from "lucide-react";
 import { motion as Motion, AnimatePresence } from "framer-motion";
 
 export const ExportMenu = ({ onExport, disabled, buttonText = "Export", className = "", iconSize = "h-4 w-4", buttonClass = "" }) => {
   const [isOpen, setIsOpen] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
   const menuRef = useRef(null);
 
   useEffect(() => {
@@ -17,8 +18,15 @@ export const ExportMenu = ({ onExport, disabled, buttonText = "Export", classNam
   }, []);
 
   const handleExport = (format) => {
-    onExport(format);
+    setIsExporting(true);
     setIsOpen(false);
+    setTimeout(async () => {
+      try {
+        await onExport(format);
+      } finally {
+        setIsExporting(false);
+      }
+    }, 50);
   };
 
   const defaultButtonClass = "group inline-flex items-center justify-center gap-2 rounded-2xl border border-emerald-400/60 bg-emerald-500/15 px-5 py-2 text-sm font-semibold uppercase tracking-[0.2em] text-emerald-200 transition-all hover:bg-emerald-500/25 hover:border-emerald-400 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-emerald-500/15";
@@ -27,13 +35,13 @@ export const ExportMenu = ({ onExport, disabled, buttonText = "Export", classNam
     <div className={`relative inline-block text-left ${className}`} ref={menuRef}>
       <button
         type="button"
-        disabled={disabled}
+        disabled={disabled || isExporting}
         onClick={() => setIsOpen(!isOpen)}
         className={buttonClass || defaultButtonClass}
       >
-        <Download className={iconSize} aria-hidden="true" />
-        <span className="hidden sm:inline">{buttonText}</span>
-        <span className="sm:hidden">Export</span>
+        {isExporting ? <Loader2 className={`animate-spin ${iconSize}`} aria-hidden="true" /> : <Download className={iconSize} aria-hidden="true" />}
+        <span className="hidden sm:inline">{isExporting ? "Busy..." : buttonText}</span>
+        <span className="sm:hidden">{isExporting ? "..." : "Export"}</span>
       </button>
 
       <AnimatePresence>

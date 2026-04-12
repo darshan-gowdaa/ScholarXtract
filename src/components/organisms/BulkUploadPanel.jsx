@@ -7,6 +7,7 @@ import {
   Loader2,
   Play,
   Download,
+  X,
 } from "lucide-react";
 import { clsx } from "clsx";
 import ExportMenu from "../molecules/ExportMenu.jsx";
@@ -60,6 +61,7 @@ const BulkUploadPanel = ({
   onResetBatch,
   onDownloadBatch,
   lastCompletedJobId,
+  onRemoveJob,
 }) => {
   const sectionRef = useRef(null);
   const tableContainerRef = useRef(null);
@@ -251,12 +253,13 @@ const BulkUploadPanel = ({
               className="max-h-72 overflow-y-auto rounded-xl border border-white/10"
             >
               <table className="w-full text-sm">
-                <thead className="sticky top-0 z-10 bg-linear-to-r from-white/5 to-white/10 backdrop-blur-xl border-b border-white/10 text-left uppercase text-[10px] tracking-[0.25em] text-white/70 font-semibold">
+                <thead className="sticky top-0 z-10 bg-white/10 backdrop-blur-md border-b border-white/10 text-left uppercase text-[10px] tracking-[0.25em] text-white/70 font-semibold shadow-sm">
                   <tr>
                     <th className="px-3 py-3">#</th>
                     <th className="px-3 py-3">Profile URL</th>
                     <th className="px-3 py-3">Status</th>
                     <th className="px-3 py-3 text-center">Records</th>
+                    <th className="px-3 py-3 text-center w-10"></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -306,6 +309,18 @@ const BulkUploadPanel = ({
                         </td>
                         <td className="px-3 py-2.5 text-center font-semibold">
                           {job.records ? `${job.records} fetched` : "—"}
+                        </td>
+                        <td className="px-3 py-2.5 text-center">
+                          {(!isBatchRunning || job.status !== 'running') && onRemoveJob ? (
+                            <button
+                               onClick={() => onRemoveJob(job.id)}
+                               aria-label="Remove job"
+                               title="Remove job"
+                               className="text-white/30 hover:text-rose-400 transition-colors"
+                            >
+                               <X className="h-4 w-4" />
+                            </button>
+                          ) : null}
                         </td>
                       </tr>
                     );

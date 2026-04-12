@@ -8,13 +8,13 @@ const LoadingPanel = ({ quote, progressLogs = [], onCancel, onHide }) => (
     animate={{ opacity: 1 }}
     exit={{ opacity: 0 }}
     transition={{ duration: 0.25 }}
-    className="fixed inset-0 z-30 flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm p-4"
+    className="fixed inset-0 z-30 flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm p-3 sm:p-4 pb-[env(safe-area-inset-bottom,1rem)]"
     role="dialog"
     aria-modal="true"
     aria-label="Scraping in progress"
     aria-live="assertive"
   >
-    <div className="relative flex w-full max-w-2xl flex-col gap-3 sm:gap-4 rounded-2xl sm:rounded-4xl border border-white/15 bg-[#0d0b1a]/95 p-4 sm:p-8 text-center shadow-glass backdrop-blur-2xl panel-contain mb-safe">
+    <div className="relative flex w-full max-w-2xl max-h-[85vh] overflow-y-auto hide-scrollbar flex-col gap-3 sm:gap-4 rounded-t-3xl sm:rounded-4xl border border-white/15 bg-[#0d0b1a]/95 p-5 sm:p-8 text-center shadow-glass backdrop-blur-2xl">
       {/* Ambient top glow */}
       <div
         className="absolute -top-px left-1/2 -translate-x-1/2 w-3/4 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent"

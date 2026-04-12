@@ -1,8 +1,8 @@
 import * as XLSX from "xlsx";
 import jsPDF from "jspdf";
-import "jspdf-autotable";
+import autoTable from "jspdf-autotable";
 
-export const executeExport = (data, format, filenameBase, headers) => {
+export const executeExport = async (data, format, filenameBase, headers) => {
   if (!data || !data.length) return;
   
   const fileName = `${filenameBase}.${format}`;
@@ -28,7 +28,7 @@ export const executeExport = (data, format, filenameBase, headers) => {
     
     const displayHeaders = headers ? headers : Object.keys(data[0] || {});
 
-    doc.autoTable({
+    autoTable(doc, {
       head: [displayHeaders],
       body: tableBody,
       startY: 20,
