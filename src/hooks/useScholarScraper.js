@@ -13,7 +13,8 @@ import {
 
 const useScholarScraper = () => {
   const [profileUrl, setProfileUrl] = useState("");
-  // Derived directly — no state needed, avoids an extra render on mode change
+  const [scrapeMode, setScrapeMode] = useState("fast");
+  // derived — avoids extra render on mode change
   const delaySeconds = useMemo(
     () => SCRAPE_MODES[scrapeMode]?.delaySeconds ?? 0,
     [scrapeMode]
@@ -23,7 +24,6 @@ const useScholarScraper = () => {
   const [progressLogs, setProgressLogs] = useState([]);
   const [downloadReady, setDownloadReady] = useState(false);
   const [scholarName, setScholarName] = useState("");
-  const [scrapeMode, setScrapeMode] = useState("fast");
 
   const milestoneRef = useRef(0);
 
@@ -74,12 +74,12 @@ const useScholarScraper = () => {
     }
   }, [hasUrlInput]);
 
-  // Keep only the last few progress messages to avoid noisy UI.
+  // keep last few logs to avoid noisy UI
   const pushLog = useCallback((message) => {
     setProgressLogs((prev) => [...prev.slice(-7), message]);
   }, []);
 
-  // Emits a small toast-style log every 5 new records to show momentum.
+  // toast every 5 new records
   const announceMilestones = useCallback((count) => {
     const reached = Math.floor(count / 5);
     if (reached <= milestoneRef.current) return;
@@ -92,7 +92,7 @@ const useScholarScraper = () => {
     setProgressLogs((prev) => [...prev.slice(-7), ...updates]);
   }, []);
 
-  // Make a readable XLSX name even if the scholar name is messy.
+  // safe XLSX filename from scholar name
   const getDownloadFileName = useCallback(() => {
     const fallback = "scholar_profile_articles";
     if (!scholarName) return `${fallback}.xlsx`;
@@ -106,7 +106,7 @@ const useScholarScraper = () => {
     return `${safe || fallback}-articles.xlsx`;
   }, [scholarName]);
 
-  // Main scrape flow triggered from the form submit.
+  // main scrape flow
   const handleScrape = useCallback(
     async (event) => {
       event.preventDefault();
@@ -192,7 +192,7 @@ const useScholarScraper = () => {
     [announceMilestones, delaySeconds, profileUrl, pushLog]
   );
 
-  // Export the in-memory articles into a workbook.
+  // export articles to XLSX
   const handleDownload = useCallback(() => {
     if (!articles.length) {
       toast.info("Scrape first, download later.", { ...baseToastConfig });
