@@ -18,7 +18,10 @@ const allowedOrigins = [
 ];
 app.use(cors({
   origin: (origin, cb) => {
-    // server-to-server or same-origin (no origin header)
+    // In development, allow all origins for easy network testing
+    if (process.env.NODE_ENV !== "production") return cb(null, true);
+    
+    // In production, enforce strict origin check
     if (!origin) return cb(null, true);
     const ok = allowedOrigins.some((o) =>
       typeof o === "string" ? o === origin : o.test(origin)
@@ -53,7 +56,7 @@ app.use((req, res) => {
 export default app;
 
 if (process.env.VERCEL !== "1" && !process.env.LAMBDA_TASK_ROOT) {
-  app.listen(PORT, () => {
-    console.log(`Scholar extractor API ready on http://localhost:${PORT}`);
+  app.listen(PORT, "0.0.0.0", () => {
+    console.log(`Scholar extractor API ready on http://0.0.0.0:${PORT}`);
   });
 }

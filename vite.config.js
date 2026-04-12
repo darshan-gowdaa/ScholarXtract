@@ -6,6 +6,7 @@ import { compression } from "vite-plugin-compression2";
 
 export default defineConfig({
   server: {
+    host: true,
     proxy: {
       // proxy /api/* to local backend in dev — no CORS header needed
       "/api": {
