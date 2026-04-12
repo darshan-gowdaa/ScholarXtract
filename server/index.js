@@ -9,8 +9,22 @@ dotenv.config();
 const app = express();
 const PORT = process.env.PORT || 5050;
 
-const allowedOrigin = process.env.CLIENT_ORIGIN || "https://dg-google-scolar-profile-extractor.vercel.app";
-app.use(cors({ origin: allowedOrigin }));
+const allowedOrigins = [
+  process.env.CLIENT_ORIGIN || "https://dg-google-scolar-profile-extractor.vercel.app",
+  /^\/\/localhost(:\d+)?$/,
+  /^http:\/\/localhost(:\d+)?$/,
+  /^http:\/\/127\.0\.0\.1(:\d+)?$/,
+];
+app.use(cors({
+  origin: (origin, cb) => {
+    // server-to-server or same-origin (no origin header)
+    if (!origin) return cb(null, true);
+    const ok = allowedOrigins.some((o) =>
+      typeof o === "string" ? o === origin : o.test(origin)
+    );
+    cb(ok ? null : new Error(`CORS: origin ${origin} not allowed`), ok);
+  },
+}));
 app.use(express.json({ limit: "1mb" }));
 
 app.use((req, res, next) => {

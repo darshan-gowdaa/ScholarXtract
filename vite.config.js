@@ -5,11 +5,20 @@ import tailwindcss from "@tailwindcss/vite";
 import { compression } from "vite-plugin-compression2";
 
 export default defineConfig({
+  server: {
+    proxy: {
+      // proxy /api/* to local backend in dev — no CORS header needed
+      "/api": {
+        target: "http://localhost:5050",
+        changeOrigin: true,
+      },
+    },
+  },
   plugins: [
     react(),
     tailwindcss(),
 
-    // ── Gzip (.gz) ─────────────────────────────────────────
+    // Gzip
     compression({
       algorithm: "gzip",
       include: /\.(js|css|html|svg|json|wasm)$/,
@@ -17,7 +26,7 @@ export default defineConfig({
       deleteOriginalAssets: false,
     }),
 
-    // ── Brotli (.br) – best ratio, supported by all modern CDNs ──
+    // Brotli
     compression({
       algorithm: "brotliCompress",
       include: /\.(js|css|html|svg|json|wasm)$/,
@@ -31,7 +40,6 @@ export default defineConfig({
     cssCodeSplit: true,
     sourcemap: false,
     assetsInlineLimit: 8192,
-    // Vite 8 / Rolldown: use oxc minifier (esbuild no longer bundled)
     minify: "oxc",
     cssMinify: true,
     reportCompressedSize: false,
@@ -39,7 +47,6 @@ export default defineConfig({
     chunkSizeWarningLimit: 800,
 
     rollupOptions: {
-      // treeshake.preset was removed in Rolldown — use moduleSideEffects only
       treeshake: {
         moduleSideEffects: false,
       },
