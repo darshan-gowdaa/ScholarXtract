@@ -3,7 +3,7 @@ import React from "react";
 
 const ShimmerLine = ({ className = "" }) => (
   <div
-    className={`relative overflow-hidden rounded-md bg-white/5 ${className}`}
+    className={`relative overflow-hidden bg-white/5 ${className}`}
   >
     <div
       className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/10 to-transparent animate-shimmer"
@@ -14,38 +14,37 @@ const ShimmerLine = ({ className = "" }) => (
 export function HeroSkeleton() {
   return (
     <div className="mb-4 flex flex-col items-center gap-4">
-      <ShimmerLine className="h-8 sm:h-12 w-3/4 rounded-full" />
-      <ShimmerLine className="h-4 sm:h-6 w-1/2 rounded-full" />
-      <ShimmerLine className="mt-4 h-14 sm:h-16 w-full max-w-sm rounded-[24px]" />
+      <ShimmerLine className="h-10 sm:h-12 w-2/3 max-w-md rounded-full" />
+      <ShimmerLine className="h-5 sm:h-6 w-1/2 max-w-sm rounded-full" />
+      <ShimmerLine className="mt-6 h-14 sm:h-16 w-full max-w-2xl rounded-full" />
     </div>
   );
 }
 
 export function InterfaceSkeleton() {
   return (
-    <section className="space-y-6">
-      <div className="w-full rounded-[28px] border border-white/5 bg-white-[0.02] p-4 sm:p-6 backdrop-blur-xl">
-        <ShimmerLine className="h-14 rounded-2xl mb-6" />
-        <ShimmerLine className="h-8 rounded-lg mb-4 w-1/3" />
-        <div className="grid grid-cols-3 gap-3">
-          <ShimmerLine className="h-24 rounded-2xl col-span-1" />
-          <ShimmerLine className="h-24 rounded-2xl col-span-1" />
-          <ShimmerLine className="h-24 rounded-2xl col-span-1" />
-        </div>
+    <section className="mx-auto w-full max-w-5xl space-y-6">
+      {/* Search Form Skeleton */}
+      <div className="w-full rounded-[32px] border border-white/10 bg-white/5 p-6 backdrop-blur-xl flex flex-col gap-5 sm:flex-row sm:items-center">
+        <ShimmerLine className="flex-1 h-14 rounded-full" />
+        <ShimmerLine className="h-14 w-full sm:w-32 rounded-full" />
       </div>
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <div className="col-span-2 space-y-3">
-          <ShimmerLine className="w-1/4 h-6 mb-4 rounded-full" />
-          {Array.from({ length: 4 }).map((_, i) => (
-            <ShimmerLine key={i} className="w-full h-16 rounded-2xl" />
-          ))}
-        </div>
+      {/* Stats Skeleton */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <ShimmerLine className="h-32 rounded-3xl" />
+        <ShimmerLine className="h-32 rounded-3xl" />
+      </div>
 
-        <div className="space-y-3">
-          <ShimmerLine className="w-1/3 h-6 mb-4 rounded-full" />
-          <ShimmerLine className="w-full h-40 rounded-3xl" />
+      {/* Table Skeleton */}
+      <div className="w-full rounded-3xl border border-white/5 bg-white/5 p-6 backdrop-blur-xl space-y-4">
+        <div className="flex justify-between items-center mb-6">
+          <ShimmerLine className="h-6 w-1/3 rounded-full" />
+          <ShimmerLine className="h-8 w-24 rounded-full" />
         </div>
+        {Array.from({ length: 5 }).map((_, i) => (
+          <ShimmerLine key={i} className="w-full h-12 rounded-xl" />
+        ))}
       </div>
     </section>
   );
@@ -53,14 +52,11 @@ export function InterfaceSkeleton() {
 
 export function BulkSkeleton() {
   return (
-    <section className="rounded-[32px] border border-white/5 bg-white-[0.02] px-6 py-10 backdrop-blur-xl">
-      <div className="space-y-6">
-        <ShimmerLine className="h-8 w-1/3 rounded-full" />
-        <ShimmerLine className="h-48 rounded-[24px]" />
-        <div className="grid grid-cols-2 gap-4">
-          <ShimmerLine className="h-12 rounded-xl" />
-          <ShimmerLine className="h-12 rounded-xl" />
-        </div>
+    <section className="w-full rounded-[32px] border border-white/10 bg-white/5 px-6 py-8 backdrop-blur-xl">
+      <div className="space-y-8 flex flex-col items-center">
+        <ShimmerLine className="h-8 w-48 rounded-full" />
+        <ShimmerLine className="h-64 w-full max-w-2xl rounded-3xl border border-dashed border-white/20 bg-transparent" />
+        <ShimmerLine className="h-12 w-40 rounded-full" />
       </div>
     </section>
   );
@@ -68,11 +64,11 @@ export function BulkSkeleton() {
 
 export function LoadingSkeleton() {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-md">
-      <div className="rounded-2xl border border-white/10 bg-black/60 px-8 py-6 flex flex-col items-center gap-4">
-        <ShimmerLine className="h-10 w-10 rounded-full" />
-        <ShimmerLine className="h-3 w-40 rounded-full" />
-        <ShimmerLine className="h-2 w-24 rounded-full" />
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-md">
+      <div className="rounded-3xl border border-white/10 bg-black/80 px-10 py-8 flex flex-col items-center gap-5 shadow-2xl">
+        <ShimmerLine className="h-12 w-12 rounded-full" />
+        <ShimmerLine className="h-4 w-48 rounded-full" />
+        <ShimmerLine className="h-3 w-32 rounded-full opacity-60" />
       </div>
     </div>
   );

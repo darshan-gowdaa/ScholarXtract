@@ -8,7 +8,7 @@ const LoadingPanel = ({ quote, progressLogs = [], onCancel, onHide }) => (
     animate={{ opacity: 1 }}
     exit={{ opacity: 0 }}
     transition={{ duration: 0.25 }}
-    className="fixed inset-0 z-30 flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm p-3 sm:p-4 pb-[env(safe-area-inset-bottom,1rem)]"
+    className="fixed inset-0 z-30 flex items-center justify-center bg-black/75 backdrop-blur-sm p-3 sm:p-4 pb-[env(safe-area-bottom,1rem)]"
     role="dialog"
     aria-modal="true"
     aria-label="Scraping in progress"
@@ -102,7 +102,7 @@ const LoadingPanel = ({ quote, progressLogs = [], onCancel, onHide }) => (
           className="rounded-2xl border border-white/10 bg-black/20 p-3 sm:p-4 text-xs sm:text-sm text-white/75"
           aria-label={`Quote: ${quote.text} — ${quote.author}`}
         >
-          <p className="italic">"{quote.text}"</p>
+          <p className="italic font-medium">"{quote.text}"</p>
           <span className="mt-2 block text-xs text-white/50 italic">
             — {quote.author}
           </span>

@@ -1,6 +1,7 @@
 // src/components/BulkModePage/SummaryHeader.jsx
 import { motion as Motion } from "framer-motion";
-import { Users, Download } from "lucide-react";
+import { Users } from "lucide-react";
+import ExportMenu from "./ExportMenu.jsx";
 
 export const SummaryHeader = ({ 
   profileCount, 
@@ -27,14 +28,11 @@ export const SummaryHeader = ({
           {children}
 
           {downloadReady && (
-            <button
-              type="button"
-              onClick={onDownload}
-              className="flex items-center gap-2 rounded-full border border-emerald-300/60 bg-emerald-500/90 px-4 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-ink shadow-lg transition hover:bg-emerald-400 whitespace-nowrap"
-            >
-              <Download className="h-3.5 w-3.5" />
-              <span>Download Excel</span>
-            </button>
+            <ExportMenu 
+              onExport={onDownload} 
+              buttonText="Export" 
+              buttonClass="flex items-center gap-2 rounded-full border border-emerald-300/60 bg-emerald-500/90 px-4 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-ink shadow-lg transition hover:bg-emerald-400 whitespace-nowrap"
+            />
           )}
         </div>
       </div>

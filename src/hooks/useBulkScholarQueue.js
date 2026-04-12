@@ -270,6 +270,9 @@ const useBulkScholarQueue = (scrapeMode) => {
 
     for (let index = 0; index < jobSnapshot.length; index += 1) {
       const job = jobSnapshot[index];
+      if (!batchJobsRef.current.some((j) => j.id === job.id)) {
+        continue;
+      }
       setBatchJobs((prev) =>
         prev.map((entry) =>
           entry.id === job.id ? { ...entry, status: "running" } : entry
@@ -348,9 +351,10 @@ const useBulkScholarQueue = (scrapeMode) => {
       }
     }
 
-    setBatchResults(results);
+    const finalResults = results.filter(r => batchJobsRef.current.some(j => j.id === r.jobId));
+    setBatchResults(finalResults);
     setIsBatchRunning(false);
-    if (results.some((item) => item.articles.length)) {
+    if (finalResults.some((item) => item.articles.length)) {
       setBatchDownloadReady(true);
       setHasAutoDownloadedBatch(false);
       try {
@@ -440,6 +444,7 @@ const useBulkScholarQueue = (scrapeMode) => {
         result.articles.forEach((article, idx) => {
            flatData.push({
              "Profile": result.profileName || "Unknown",
+             "Profile URL": result.url,
              "#": idx + 1,
              "Title": article.title,
              "Authors": article.authors,

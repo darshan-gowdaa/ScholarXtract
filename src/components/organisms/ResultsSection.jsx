@@ -1,7 +1,7 @@
 //src/components/BulkModePage/ResultsSection.jsx
 import { forwardRef, useMemo } from "react";
-import { SummaryHeader } from "./SummaryHeader";
-import { ProfileSelector } from "./ProfileSelector";
+import { SummaryHeader } from "../molecules/SummaryHeader.jsx";
+import { ProfileSelector } from "../molecules/ProfileSelector.jsx";
 
 export const ResultsSection = forwardRef(({ 
   profiles,
@@ -16,7 +16,8 @@ export const ResultsSection = forwardRef(({
   onDownload,
   downloadReady,
   StatsPanel,
-  ResultTable
+  ResultTable,
+  pulse = false
 }, ref) => {
   const filteredArticles = useMemo(
     () => activeYearFilter 
@@ -26,7 +27,7 @@ export const ResultsSection = forwardRef(({
   );
 
   return (
-    <section ref={ref} className="space-y-4 sm:space-y-5">
+    <section ref={ref} className={`space-y-4 sm:space-y-5 transition-all duration-300 ${pulse ? 'highlight-pulse' : ''}`}>
       <SummaryHeader
         profileCount={profiles.length}
         onDownload={onDownload}
@@ -56,6 +57,7 @@ export const ResultsSection = forwardRef(({
         activeYear={activeYearFilter}
         profileLabel={profileNameForView || "Scholar profile"}
         onClearYearFilter={onClearYearFilter}
+        onExport={onDownload}
       />
     </section>
   );

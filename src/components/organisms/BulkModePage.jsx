@@ -8,7 +8,7 @@ import BulkUploadPanel from "./BulkUploadPanel.jsx";
 import BulkImportDialog from "./BulkImportDialog.jsx";
 import ResultTable from "./ResultTable.jsx";
 import StatsPanel from "./StatsPanel.jsx";
-import ExportMenu from "../molecules/ExportMenu.jsx";
+import { ResultsSection } from "./ResultsSection.jsx";
 import { baseToastConfig } from "../../constants/appConstants.js";
 
 const computeMetrics = (articles) => {
@@ -57,11 +57,9 @@ const BulkModePage = ({ bulkQueue }) => {
 
   const [activeYearFilter, setActiveYearFilter] = useState(null);
   const [activeProfileId, setActiveProfileId] = useState("all");
-  const [profileSearch, setProfileSearch] = useState("");
-  const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
   const [isImportDialogOpen, setIsImportDialogOpen] = useState(false);
   const [isRemoteCsvLoading, setIsRemoteCsvLoading] = useState(false);
-  const profileMenuRef = useRef(null);
+  const [pulseSummary, setPulseSummary] = useState(false);
   const summaryRef = useRef(null);
 
   const deriveGoogleSheetTitle = async (url) => {
@@ -108,11 +106,6 @@ const BulkModePage = ({ bulkQueue }) => {
     [batchResults]
   );
 
-  const filteredProfiles = useMemo(() => {
-    const term = profileSearch.trim().toLowerCase();
-    return term ? profiles.filter((p) => p.label.toLowerCase().includes(term)) : profiles;
-  }, [profiles, profileSearch]);
-
   // Memoize the merged article list separately so computeMetrics
   // doesn't re-run on profile-picker interactions when mode is "all"
   const mergedArticles = useMemo(
@@ -138,31 +131,15 @@ const BulkModePage = ({ bulkQueue }) => {
     };
   }, [activeProfileId, batchResults, mergedArticles]);
 
-  const filteredArticles = useMemo(
-    () =>
-      activeYearFilter
-        ? articlesForView.filter((a) => Number(a.year) === Number(activeYearFilter))
-        : articlesForView,
-    [articlesForView, activeYearFilter]
-  );
-
-  // close dropdown on click outside
-  useEffect(() => {
-    const handleClickOutside = (e) => {
-      if (profileMenuRef.current && !profileMenuRef.current.contains(e.target)) {
-        setIsProfileMenuOpen(false);
-      }
-    };
-    if (isProfileMenuOpen) {
-      document.addEventListener("mousedown", handleClickOutside);
-      return () => document.removeEventListener("mousedown", handleClickOutside);
-    }
-  }, [isProfileMenuOpen]);
 
   // scroll to summary when done
   useEffect(() => {
     if (batchResults.length && !isBatchRunning && summaryRef.current) {
-      summaryRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
+      setTimeout(() => {
+        summaryRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+        setPulseSummary(true);
+        setTimeout(() => setPulseSummary(false), 2000);
+      }, 200);
     }
   }, [batchResults.length, isBatchRunning]);
 
@@ -196,10 +173,6 @@ const BulkModePage = ({ bulkQueue }) => {
     }
   };
 
-  const currentProfileLabel =
-    activeProfileId === "all"
-      ? "All profiles (combined)"
-      : profiles.find((p) => p.id === activeProfileId)?.label || "Select profile";
 
   return (
     <div className="flex flex-col gap-5 sm:gap-7">
@@ -239,108 +212,23 @@ const BulkModePage = ({ bulkQueue }) => {
       />
 
       {batchResults.length > 0 && (
-        <section ref={summaryRef} className="space-y-4 sm:space-y-5">
-          <Motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="rounded-[28px] border border-white/10 bg-white/5 p-4 sm:p-6 shadow-inner-card"
-          >
-            <div className="flex flex-col gap-4">
-              <div className="flex items-center justify-between sm:justify-start">
-                <p className="text-xs uppercase tracking-[0.3em] text-white/60">Scholar</p>
-                <div className="flex items-center gap-2 text-sm text-white/70 sm:ml-auto">
-                  <Users className="h-4 w-4 text-white/60" />
-                  <span>
-                    {profiles.length} profile{profiles.length === 1 ? "" : "s"} processed.
-                  </span>
-                </div>
-              </div>
-
-              <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:items-center sm:justify-between">
-                <div className="relative w-full sm:max-w-sm" ref={profileMenuRef}>
-                  <button
-                    type="button"
-                    onClick={() => setIsProfileMenuOpen((o) => !o)}
-                    className="flex w-full items-center justify-between rounded-2xl border border-white/25 bg-white/10 px-3 py-2 text-xs sm:text-sm font-semibold text-white/90 hover:border-white/40 hover:bg-white/20 transition"
-                  >
-                    <span className="truncate">{currentProfileLabel}</span>
-                    <span className="text-[10px] uppercase tracking-[0.2em] text-white/60">Select profile</span>
-                  </button>
-
-                  {isProfileMenuOpen && (
-                    <Motion.div
-                      initial={{ opacity: 0, y: 6 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: 6 }}
-                      className="absolute left-0 z-20 mt-2 w-full rounded-2xl border border-white/20 bg-black/90 shadow-glass"
-                    >
-                      <div className="px-3 pt-3 pb-2 border-b border-white/10">
-                        <input
-                          type="text"
-                          value={profileSearch}
-                          onChange={(e) => setProfileSearch(e.target.value)}
-                          placeholder="Search profile…"
-                          className="w-full rounded-xl border border-white/15 bg-black/40 px-3 py-1.5 text-xs text-white placeholder:text-white/40 focus:outline-none focus:ring-0 focus:border-white/40"
-                        />
-                      </div>
-                      <div className="max-h-64 overflow-y-auto py-1">
-                        <button
-                          type="button"
-                          onClick={() => { setActiveProfileId("all"); setIsProfileMenuOpen(false); }}
-                          className={`flex w-full items-center justify-between px-3 py-2 text-xs sm:text-sm text-left transition ${
-                            activeProfileId === "all" ? "bg-white text-black" : "text-white/80 hover:bg-white/10"
-                          }`}
-                        >
-                          <span>All profiles (combined)</span>
-                        </button>
-                        {filteredProfiles.map((p) => (
-                          <button
-                            key={p.id}
-                            type="button"
-                            onClick={() => { setActiveProfileId(p.id); setIsProfileMenuOpen(false); }}
-                            className={`flex w-full items-center justify-between px-3 py-2 text-xs sm:text-sm text-left transition ${
-                              activeProfileId === p.id ? "bg-white text-black" : "text-white/80 hover:bg-white/10"
-                            }`}
-                          >
-                            <span className="truncate">{p.label}</span>
-                            <span className="ml-2 text-[10px] text-white/40">{p.totalRecords} records</span>
-                          </button>
-                        ))}
-                      </div>
-                    </Motion.div>
-                  )}
-                </div>
-
-                {batchDownloadReady && (
-                  <ExportMenu 
-                    onExport={handleBatchDownload} 
-                    buttonText="Export" 
-                    buttonClass="flex items-center gap-2 rounded-full border border-emerald-300/60 bg-emerald-500/90 px-4 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-ink shadow-lg transition hover:bg-emerald-400 whitespace-nowrap"
-                  />
-                )}
-              </div>
-            </div>
-          </Motion.div>
-
-          <StatsPanel
-            articlesLength={articlesForView.length}
-            totalCitations={statsForView.totalCitations}
-            yearlyStats={statsForView.yearlyStats}
-            activeYear={activeYearFilter}
-            onSelectYear={setActiveYearFilter}
-            scholarName={null}
-            downloadReady={false}
-            onDownload={handleBatchDownload}
-          />
-
-          <ResultTable
-            articles={filteredArticles}
-            totalCount={articlesForView.length}
-            activeYear={activeYearFilter}
-            profileLabel={profileNameForView || "Scholar profile"}
-            onClearYearFilter={() => setActiveYearFilter(null)}
-          />
-        </section>
+        <ResultsSection
+          ref={summaryRef}
+          profiles={profiles}
+          activeProfileId={activeProfileId}
+          onSelectProfile={setActiveProfileId}
+          articlesForView={articlesForView}
+          profileNameForView={profileNameForView}
+          statsForView={statsForView}
+          activeYearFilter={activeYearFilter}
+          onSelectYear={setActiveYearFilter}
+          onClearYearFilter={() => setActiveYearFilter(null)}
+          onDownload={handleBatchDownload}
+          downloadReady={batchDownloadReady}
+          StatsPanel={StatsPanel}
+          ResultTable={ResultTable}
+          pulse={pulseSummary}
+        />
       )}
 
       {/* Remote spreadsheet import loading pill */}

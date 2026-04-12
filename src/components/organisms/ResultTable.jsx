@@ -137,6 +137,7 @@ const ResultTable = ({
   activeYear,
   onClearYearFilter,
   profileLabel = "",
+  onExport,
 }) => {
   const [visibleCount, setVisibleCount] = useState(ITEMS_PER_LOAD);
   const [sortConfig, setSortConfig] = useState({ key: "year", direction: "desc" });
@@ -339,7 +340,7 @@ const ResultTable = ({
             )}
           </div>
           <div className="flex gap-2 sm:gap-3">
-            <ExportMenu onExport={handleExport} />
+            <ExportMenu onExport={onExport || handleExport} />
           </div>
         </Motion.div>
       </div>

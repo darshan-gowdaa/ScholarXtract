@@ -26,7 +26,20 @@ export const executeExport = async (data, format, filenameBase, headers, options
     doc.setFont("helvetica", "normal");
     doc.setFontSize(10);
     doc.setTextColor(80, 80, 80);
-    doc.text(`Generated on: ${new Date().toLocaleString()}`, 14, 25);
+    
+    const generatedText = `Generated on: ${new Date().toLocaleString()} `;
+    doc.text(generatedText, 14, 25);
+    const generatedWidth = doc.getTextWidth(generatedText);
+    
+    doc.text("by using ", 14 + generatedWidth, 25);
+    const byUsingWidth = doc.getTextWidth("by using ");
+    
+    doc.setTextColor(30, 100, 230);
+    doc.text("https://scholar-xtract.vercel.app/", 14 + generatedWidth + byUsingWidth, 25);
+    const linkWidth = doc.getTextWidth("https://scholar-xtract.vercel.app/");
+    doc.link(14 + generatedWidth + byUsingWidth, 25 - 3.5, linkWidth, 5, { url: "https://scholar-xtract.vercel.app/" });
+    
+    doc.setTextColor(80, 80, 80);
     doc.text(`Total Records: ${data.length}`, 14, 30);
     
     const displayHeaders = headers ? headers : Object.keys(data[0] || {});
@@ -39,21 +52,21 @@ export const executeExport = async (data, format, filenameBase, headers, options
         const groupsMap = new Map();
         data.forEach((row) => {
             const key = String(row[groupingColumn] ?? "Unknown");
-            if (!groupsMap.has(key)) groupsMap.set(key, []);
-            groupsMap.get(key).push(row);
+            if (!groupsMap.has(key)) groupsMap.set(key, { rows: [], url: row["Profile URL"] || "" });
+            groupsMap.get(key).rows.push(row);
         });
-        groupsMap.forEach((rows, key) => {
-            groupedData.push({ groupTitle: key, data: rows });
+        groupsMap.forEach((groupInfo, key) => {
+            groupedData.push({ groupTitle: key, groupUrl: groupInfo.url, data: groupInfo.rows });
         });
     } else {
-        groupedData.push({ groupTitle: null, data: data });
+        groupedData.push({ groupTitle: null, groupUrl: null, data: data });
     }
 
     let currentY = 35;
-    const localHeaders = displayHeaders.filter(h => h !== groupingColumn && h !== "#");
+    const localHeaders = displayHeaders.filter(h => h !== groupingColumn && h !== "#" && h !== "Profile URL");
     const pdfHeaders = ["Sl.", ...localHeaders];
 
-    groupedData.forEach(({ groupTitle, data: groupRows }) => {
+    groupedData.forEach(({ groupTitle, groupUrl, data: groupRows }) => {
         if (groupTitle) {
             // New page if not enough space
             if (currentY > doc.internal.pageSize.getHeight() - 40) {
@@ -63,7 +76,14 @@ export const executeExport = async (data, format, filenameBase, headers, options
             doc.setFont("helvetica", "bold");
             doc.setFontSize(13);
             doc.setTextColor(30, 100, 230);
-            doc.text(`Scholar: ${groupTitle}`, 14, currentY);
+            
+            const titleText = `Scholar: ${groupTitle}`;
+            doc.text(titleText, 14, currentY);
+            
+            if (groupUrl) {
+                const textWidth = doc.getTextWidth(titleText);
+                doc.link(14, currentY - 5, textWidth, 6, { url: groupUrl });
+            }
             currentY += 5;
         }
 
@@ -71,7 +91,7 @@ export const executeExport = async (data, format, filenameBase, headers, options
             let mappedRow;
             if (!headers) {
                 mappedRow = Object.keys(row)
-                   .filter(k => k !== groupingColumn && k !== "#")
+                   .filter(k => k !== groupingColumn && k !== "#" && k !== "Profile URL")
                    .map(k => String(row[k] ?? ""));
             } else {
                 mappedRow = localHeaders.map(h => String(row[h] ?? ""));

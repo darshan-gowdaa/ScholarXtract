@@ -1,5 +1,5 @@
 // src/components/organisms/CustomCsvManager.jsx
-import React, { useState, useRef } from "react";
+import { useState, useRef } from "react";
 import { motion as Motion, AnimatePresence } from "framer-motion";
 import { Pencil, Trash2, Save, XCircle } from "lucide-react";
 import { toast } from "react-toastify";
@@ -82,8 +82,8 @@ const CustomCsvManager = ({ onSelectCsv, onSourcesChange }) => {
         </p>
       </div>
 
-      <div className="rounded-2xl border border-white/12 bg-gradient-to-br from-slate-900/60 via-slate-900/40 to-slate-950/70 backdrop-blur-xl shadow-inner-card overflow-hidden">
-        <div className="max-h-64 overflow-y-auto">
+      <div className="rounded-2xl border border-white/12 bg-gradient-to-br from-slate-900/60 via-slate-900/40 to-slate-950/70 backdrop-blur-xl shadow-inner-card overflow-hidden w-full">
+        <div className="max-h-64 overflow-y-auto overflow-x-auto hide-scrollbar w-full">
           <table className="w-full text-xs text-left border-collapse min-w-[400px]">
              {/* Note: added min-w for better mobile scroll, combined with overflow-y-auto parent */}
             <thead className="sticky top-0 z-10 bg-white/5 backdrop-blur-xl border-b border-white/10 text-[10px] uppercase tracking-[0.2em] text-white/60">
@@ -240,7 +240,7 @@ const CustomCsvManager = ({ onSelectCsv, onSourcesChange }) => {
           <p className="text-[10px] uppercase tracking-[0.2em] text-white/40">
             Add new source
           </p>
-          <div className="flex flex-col sm:flex-row items-center gap-3">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3">
             <input
               type="text"
               value={newCsvName}

@@ -130,7 +130,7 @@ const BulkImportDialog = ({
           <Motion.div
             role="dialog"
             aria-modal="true"
-            className={`relative w-full max-w-3xl rounded-[30px] border border-sky-200/30 bg-gradient-to-br from-sky-500/14 via-slate-900/70 to-slate-950/82 shadow-[0_22px_70px_rgba(15,23,42,0.95)] p-5 sm:p-8 backdrop-blur-[28px] ${
+            className={`relative w-full max-w-3xl rounded-[30px] border border-sky-200/30 bg-gradient-to-br from-sky-500/14 via-slate-900/70 to-slate-950/82 shadow-[0_22px_70px_rgba(15,23,42,0.95)] p-4 sm:p-7 backdrop-blur-[28px] ${
               isPreparingBrowse ? "blur-[1px]" : ""
             }`}
             initial={{ opacity: 0, scale: 0.92, y: 12 }}
@@ -320,7 +320,7 @@ const BulkImportDialog = ({
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: 18 }}
                   transition={{ duration: 0.22, ease: "easeOut" }}
-                  className="relative w-full max-w-4xl mx-4 rounded-[30px] border border-sky-200/30 bg-gradient-to-br from-sky-500/16 via-slate-900/75 to-slate-950/88 shadow-[0_24px_80px_rgba(15,23,42,0.98)] backdrop-blur-[32px] p-5 sm:p-7 flex flex-col gap-4"
+                  className="relative w-full max-w-4xl mx-4 rounded-[30px] border border-sky-200/30 bg-gradient-to-br from-sky-500/16 via-slate-900/75 to-slate-950/88 shadow-[0_24px_80px_rgba(15,23,42,0.98)] backdrop-blur-[32px] p-4 sm:p-6 flex flex-col gap-4"
                   onClick={(event) => event.stopPropagation()}
                 >
                   <div className="flex items-center justify-between gap-3">

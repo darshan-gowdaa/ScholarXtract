@@ -124,6 +124,7 @@ const StatsPanel = forwardRef(
       scholarName,
       downloadReady,
       onDownload,
+      pulse = false,
     },
     ref
   ) => {
@@ -164,7 +165,7 @@ const StatsPanel = forwardRef(
     }, [downloadReady]);
 
     return (
-      <div ref={ref} className="flex flex-col gap-3 sm:gap-4">
+      <div ref={ref} className={`flex flex-col gap-3 sm:gap-4 transition-all duration-300 ${pulse ? 'highlight-pulse' : ''}`}>
         {/* Scholar info header */}
         {scholarName && (
           <Motion.div

@@ -6,7 +6,6 @@ import {
   Trash2,
   Loader2,
   Play,
-  Download,
   X,
 } from "lucide-react";
 import { clsx } from "clsx";
@@ -32,7 +31,7 @@ const ActionButtons = ({
       onClick={onStartBatch}
       disabled={!batchJobs.length || isBatchRunning || batchDownloadReady}
       className={clsx(
-        "col-span-2 sm:col-auto w-full sm:w-auto min-h-[44px] group inline-flex items-center justify-center gap-2 rounded-xl bg-white px-5 py-2 text-sm font-bold uppercase tracking-[0.2em] text-black shadow-lg transition-all hover:shadow-xl hover:shadow-white/20 disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none cursor-pointer",
+        "w-full sm:w-auto min-h-[44px] group inline-flex items-center justify-center gap-2 rounded-xl bg-white px-5 py-2 text-sm font-bold uppercase tracking-[0.2em] text-black shadow-lg transition-all hover:shadow-xl hover:shadow-white/20 disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none cursor-pointer",
         isBatchRunning && "opacity-80"
       )}
     >
@@ -48,7 +47,7 @@ const ActionButtons = ({
         </>
       )}
     </button>
-    <div className="col-span-1 w-full sm:w-auto h-full">
+    <div className="w-full sm:w-auto h-full">
       <ExportMenu onExport={onDownloadBatch} disabled={!batchDownloadReady} buttonText="Export" className="w-full h-full min-h-[44px] cursor-pointer" />
     </div>
   </>
@@ -208,7 +207,7 @@ const BulkUploadPanel = ({
               <div className="text-xs uppercase tracking-[0.3em] text-white/50 w-full sm:w-auto text-center sm:text-left">
                 Actions
               </div>
-              <div className="grid grid-cols-2 sm:flex sm:flex-row items-center sm:justify-end gap-3 w-full sm:w-auto">
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center sm:justify-end gap-3 w-full sm:w-auto">
                 <ActionButtons
                   isBatchRunning={isBatchRunning}
                   batchJobs={batchJobs}
@@ -219,7 +218,7 @@ const BulkUploadPanel = ({
                 <button
                   type="button"
                   onClick={onResetBatch}
-                  className="col-span-2 w-full sm:w-auto inline-flex h-11 sm:h-10 items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 px-4 text-xs sm:text-sm text-white/70 hover:text-white hover:border-white/40 cursor-pointer transition disabled:opacity-60 disabled:cursor-not-allowed"
+                  className="w-full sm:w-auto inline-flex h-11 sm:h-10 items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 px-4 text-xs sm:text-sm text-white/70 hover:text-white hover:border-white/40 cursor-pointer transition disabled:opacity-60 disabled:cursor-not-allowed"
                   disabled={isBatchRunning}
                 >
                   <Trash2 className="h-4 w-4" />
