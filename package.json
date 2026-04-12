@@ -7,6 +7,7 @@
     "dev": "concurrently \"npm:dev:client\" \"npm:dev:server\"",
     "dev:client": "vite",
     "dev:server": "nodemon server/index.js",
+    "host": "concurrently \"npm:dev:client -- --host\" \"npm:dev:server\"",
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview"

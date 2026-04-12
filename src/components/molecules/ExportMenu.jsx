@@ -37,7 +37,7 @@ export const ExportMenu = ({ onExport, disabled, buttonText = "Export", classNam
     }, 50);
   };
 
-  const defaultButtonClass = "group inline-flex items-center justify-center gap-2 rounded-2xl border border-emerald-400/60 bg-emerald-500/15 px-5 py-2 text-sm font-semibold uppercase tracking-[0.2em] text-emerald-200 transition-all hover:bg-emerald-500/25 hover:border-emerald-400 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-emerald-500/15";
+  const defaultButtonClass = "w-full group inline-flex items-center justify-center gap-2 rounded-2xl border border-emerald-400/60 bg-emerald-500/15 px-5 py-2 text-sm font-semibold uppercase tracking-[0.2em] text-emerald-200 transition-all hover:bg-emerald-500/25 hover:border-emerald-400 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-emerald-500/15";
 
   return (
     <div className={`relative inline-block text-left ${className}`} ref={menuRef}>

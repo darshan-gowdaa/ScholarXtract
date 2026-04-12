@@ -11,122 +11,12 @@ import {
   baseToastConfig,
 } from "../constants/appConstants.js";
 
+import { humanizeErrorMessage } from "../utils/errorUtils.js";
+import { normalizeUrl } from "../utils/urlUtils.js";
+import { sanitizeSheetName, buildWorkbookFileName } from "../utils/fileUtils.js";
+
 const SUPPORTED_EXTENSIONS = /\.(xlsx|xls|csv)$/i;
 const MAX_BATCH_LINKS = 25;
-
-/**
- * Converts a raw server/network error message into a polished,
- * user-facing string with no internal jargon.
- */
-const humanizeErrorMessage = (raw = "") => {
-  if (!raw) return "An unexpected error occurred. Please try again.";
-
-  const msg = raw.toLowerCase();
-
-  // ScraperAPI credential issues
-  if (msg.includes("invalid or expired") || msg.includes("no_proxy_key") || msg.includes("not configured")) {
-    return "The scraping service credentials are not set up correctly. Please contact the administrator.";
-  }
-
-  // All keys exhausted
-  if (msg.includes("exhausted") || msg.includes("credits_exhausted")) {
-    return "All proxy API keys have been used up. Please contact the administrator to renew the credentials.";
-  }
-
-  // Rate limited or CAPTCHA
-  if (msg.includes("rate-limit") || msg.includes("captcha") || msg.includes("throttl") || msg.includes("429")) {
-    return "Google Scholar has temporarily rate-limited this request. Please wait 1–2 minutes before retrying.";
-  }
-
-  // IP / proxy blocked
-  if (
-    msg.includes("blocked") ||
-    msg.includes("temporary ban") ||
-    msg.includes("403") ||
-    msg.includes("scraper")
-  ) {
-    return "Google Scholar blocked this request via the proxy. This is usually temporary — please retry after a minute.";
-  }
-
-  // ScraperAPI generic proxy error
-  if (msg.includes("proxy") || msg.includes("scraperapi error")) {
-    return "The proxy service encountered an error. Please try again shortly.";
-  }
-
-  // Network failures
-  if (msg.includes("failed to fetch") || msg.includes("network") || msg.includes("econnrefused") || msg.includes("etimedout")) {
-    return "A network error occurred. Please check your connection and try again.";
-  }
-
-  // Google Scholar unavailable
-  if (msg.includes("unavailable") || msg.includes("503")) {
-    return "Google Scholar appears to be temporarily unavailable. Please try again in a few minutes.";
-  }
-
-  // Fallback — return the server's already-friendly message if it doesn't look technical
-  if (raw.length < 200 && !raw.includes("Error:") && !msg.includes("http ")) {
-    return raw;
-  }
-
-  return "An unexpected error occurred while scraping this profile. Please try again.";
-};
-
-
-const normalizeUrl = (value) => {
-  if (typeof value !== "string") return "";
-  const raw = String(value).trim();
-  if (!raw) return "";
-
-  // Only continue if the cell contains a Scholar citations URL somewhere.
-  const marker = "scholar.google.com/citations";
-  const markerIndex = raw.indexOf(marker);
-  if (markerIndex === -1) return "";
-
-  // Walk backwards from the marker to include the 'http(s)://...' part,
-  // stopping at separators like space, comma, angle bracket, or quote.
-  let start = markerIndex;
-  while (start > 0 && !/[\s,<"']/u.test(raw[start - 1])) {
-    start -= 1;
-  }
-
-  let candidate = raw.slice(start);
-
-  // Cut off anything after the URL: stop at the first separator.
-  const endMatch = candidate.search(/[\s>,")]/u);
-  if (endMatch !== -1) {
-    candidate = candidate.slice(0, endMatch);
-  }
-
-  // Strip wrapping angle brackets if present, e.g. <https://...>
-  candidate = candidate.replace(/^</u, "").replace(/>$/u, "");
-
-  const url = candidate.trim();
-  if (!url) return "";
-
-  // Ensure it starts with a scheme so fetch() and backend receive a clean URL.
-  if (!/^https?:\/\//iu.test(url)) {
-    return `https://${url}`;
-  }
-
-  return url;
-};
-
-const sanitizeSheetName = (label, fallbackIndex) => {
-  if (label && label.trim()) {
-    return label
-      .trim()
-      .replace(/[^a-z0-9\s-]/gi, "")
-      .slice(0, 28);
-  }
-  return `Profile_${fallbackIndex}`;
-};
-
-const buildWorkbookFileName = () => {
-  const now = new Date();
-  const date = `${String(now.getDate()).padStart(2, '0')}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getFullYear()).slice(-2)}`;
-  const time = now.toTimeString().split(' ')[0].replace(/:/g, '');
-  return `ScholarXtract_Bulk_Report_${date}_${time}.xlsx`;
-};
 
 const useBulkScholarQueue = (scrapeMode) => {
   const [batchJobs, setBatchJobs] = useState([]);
@@ -136,10 +26,11 @@ const useBulkScholarQueue = (scrapeMode) => {
   const [uploadError, setUploadError] = useState("");
   const [batchResults, setBatchResults] = useState([]);
   const [bannerMessage, setBannerMessage] = useState(null);
-  // ID of the most recently settled job — drives row-flash & scroll-to in the UI
+  
+  // track last job for ui flash
   const [lastCompletedJobId, setLastCompletedJobId] = useState(null);
 
-  // Always-current ref so startBatchScrape never closes over a stale snapshot
+  // keep fresh ref
   const batchJobsRef = useRef(batchJobs);
   useEffect(() => { batchJobsRef.current = batchJobs; }, [batchJobs]);
 
@@ -204,7 +95,7 @@ const useBulkScholarQueue = (scrapeMode) => {
             const url = normalizeUrl(cell);
             if (!url) return;
 
-            // Try to grab a human-readable label from a neighbor cell in the same row.
+            // grab label from neighbor
             let labelCandidate = "";
             const neighbors = [
               row[columnIndex - 1],
@@ -218,8 +109,7 @@ const useBulkScholarQueue = (scrapeMode) => {
               }
             }
 
-            // Fallback for CSV rows where the entire "S.No,Name,URL" is in a single cell,
-            // e.g. "1,Puneeth,<https://scholar.google.com/citations?...>"
+            // fallback for fused cells "1,Name,URL"
             if (!labelCandidate && typeof cell === "string") {
               const beforeUrl = cell.split("scholar.google.com/citations")[0];
               if (beforeUrl) {
@@ -228,10 +118,7 @@ const useBulkScholarQueue = (scrapeMode) => {
                   .map((part) => String(part).trim())
                   .filter(Boolean);
 
-                // Walk from right to left and pick the first token that looks like a name:
-                // - not a URL fragment
-                // - not just a number (S.No)
-                // - not something that normalizes to a Scholar URL
+                // pick valid name token
                 for (let index = parts.length - 1; index >= 0; index -= 1) {
                   const token = parts[index];
                   if (!token) continue;
@@ -325,7 +212,7 @@ const useBulkScholarQueue = (scrapeMode) => {
       setBatchJobs(
         selected.map((entry, index) => ({
           id: `${timestamp}-${index}`,
-          // Ensure any lingering whitespace around links is removed
+          // clean URL
           url: typeof entry.url === "string" ? entry.url.trim() : entry.url,
           status: "pending",
           profileName:
@@ -389,8 +276,7 @@ const useBulkScholarQueue = (scrapeMode) => {
         )
       );
 
-      // Hard timeout: abort if the server hasn't responded within 90 seconds.
-      // This prevents one stalled profile from freezing the entire queue.
+      // prevent blocking queue
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 90_000);
 
@@ -398,7 +284,7 @@ const useBulkScholarQueue = (scrapeMode) => {
         const response = await fetch(`${API_URL}/api/scrape`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          // maxPages limits the worst-case wait time
+          // cap timeout
           body: JSON.stringify({ profileUrl: job.url, maxPages: MAX_PAGES }),
           signal: controller.signal,
         });
@@ -547,7 +433,7 @@ const useBulkScholarQueue = (scrapeMode) => {
         /* ignore toast errors */
       }
     } else {
-      // PDF or CSV: we flatten all profiles into one table
+      // flat export
       const flatData = [];
       batchResults.forEach((result) => {
         if (!result.articles.length) return;
@@ -573,7 +459,9 @@ const useBulkScholarQueue = (scrapeMode) => {
 
       const { executeExport } = await import("../utils/exportUtils.js");
       const baseFilename = buildWorkbookFileName().replace(/\.xlsx$/, "");
-      await executeExport(flatData, format, baseFilename, Object.keys(flatData[0]));
+      await executeExport(flatData, format, baseFilename, Object.keys(flatData[0]), {
+         pdfTitle: "ScholarXtract Bulk Compilation Report"
+      });
       
       setHasAutoDownloadedBatch(true);
       toast.success("Download completed.", { ...baseToastConfig });

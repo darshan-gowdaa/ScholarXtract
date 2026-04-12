@@ -8,7 +8,6 @@ export default defineConfig({
   server: {
     host: true,
     proxy: {
-      // proxy /api/* to local backend in dev — no CORS header needed
       "/api": {
         target: "http://localhost:5050",
         changeOrigin: true,

@@ -67,13 +67,13 @@ const ScholarForm = ({
             placeholder="https://scholar.google.com/citations?user=XXXXXXXXXXX"
             autoComplete="url"
             spellCheck={false}
-            className="w-full rounded-2xl border border-transparent bg-transparent pr-14 text-sm sm:pr-32 sm:text-lg text-white placeholder:text-white/30 focus:border-transparent focus-visible:outline-none focus-visible:ring-0 transition-opacity font-mono"
+            className="w-full rounded-2xl border border-transparent bg-transparent pr-20 text-sm sm:pr-32 sm:text-lg text-white placeholder:text-white/30 focus:border-transparent focus-visible:outline-none focus-visible:ring-0 transition-opacity font-mono"
           />
 
           {!hasUrlInput ? (
             <div className="pointer-events-none absolute inset-0 flex items-center justify-end">
               <div className="pointer-events-auto flex items-center justify-end gap-2">
-                {/* Desktop buttons */}
+               {/* desktop buttons */}
                 <button
                   type="button"
                   onClick={() => onSetProfileUrl(getRandomExampleUrl())}
@@ -94,7 +94,7 @@ const ScholarForm = ({
                   Search
                 </button>
 
-                {/* Mobile icon-only buttons */}
+                {/* mobile icon-only buttons */}
                 <button
                   type="button"
                   onClick={() => onSetProfileUrl(getRandomExampleUrl())}
@@ -143,7 +143,7 @@ const ScholarForm = ({
         </span>
       </div>
 
-      {/* Speed modes — wrapped in fieldset for screen readers */}
+      {/* speed modes fieldset */}
       <div className="mt-6 sm:mt-8">
         <fieldset className="rounded-2xl border border-white/10 bg-white/5 p-3 sm:p-4">
           <legend className="text-xs uppercase tracking-[0.2em] text-white/60 pl-1 pb-1">

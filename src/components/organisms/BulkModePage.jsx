@@ -146,7 +146,7 @@ const BulkModePage = ({ bulkQueue }) => {
     [articlesForView, activeYearFilter]
   );
 
-  // Close profile dropdown on outside click
+  // close dropdown on click outside
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (profileMenuRef.current && !profileMenuRef.current.contains(e.target)) {
@@ -159,7 +159,7 @@ const BulkModePage = ({ bulkQueue }) => {
     }
   }, [isProfileMenuOpen]);
 
-  // Scroll to results summary section when the batch finishes
+  // scroll to summary when done
   useEffect(() => {
     if (batchResults.length && !isBatchRunning && summaryRef.current) {
       summaryRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -214,7 +214,6 @@ const BulkModePage = ({ bulkQueue }) => {
         </Motion.div>
       )}
 
-      {/* ── Upload queue + glowing progress rail ── */}
       <BulkUploadPanel
         batchJobs={batchJobs}
         uploadError={uploadError}
@@ -239,7 +238,6 @@ const BulkModePage = ({ bulkQueue }) => {
         isImporting={isBatchRunning}
       />
 
-      {/* ── Results: profile picker + stats + articles ── */}
       {batchResults.length > 0 && (
         <section ref={summaryRef} className="space-y-4 sm:space-y-5">
           <Motion.div
@@ -259,7 +257,6 @@ const BulkModePage = ({ bulkQueue }) => {
               </div>
 
               <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:items-center sm:justify-between">
-                {/* Profile picker */}
                 <div className="relative w-full sm:max-w-sm" ref={profileMenuRef}>
                   <button
                     type="button"

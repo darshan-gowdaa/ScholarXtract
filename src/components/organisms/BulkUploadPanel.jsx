@@ -26,12 +26,15 @@ const ActionButtons = ({
   onStartBatch,
   onDownloadBatch,
 }) => (
-  <div className="flex flex-col sm:flex-row gap-3 sm:gap-2">
+  <>
     <button
       type="button"
       onClick={onStartBatch}
       disabled={!batchJobs.length || isBatchRunning || batchDownloadReady}
-      className="group inline-flex items-center justify-center gap-2 rounded-2xl bg-white px-5 py-2 text-sm font-bold uppercase tracking-[0.2em] text-black shadow-lg transition-all hover:shadow-xl hover:shadow-white/20 disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none"
+      className={clsx(
+        "col-span-2 sm:col-auto w-full sm:w-auto min-h-[44px] group inline-flex items-center justify-center gap-2 rounded-xl bg-white px-5 py-2 text-sm font-bold uppercase tracking-[0.2em] text-black shadow-lg transition-all hover:shadow-xl hover:shadow-white/20 disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none cursor-pointer",
+        isBatchRunning && "opacity-80"
+      )}
     >
       {isBatchRunning ? (
         <>
@@ -45,8 +48,10 @@ const ActionButtons = ({
         </>
       )}
     </button>
-    <ExportMenu onExport={onDownloadBatch} disabled={!batchDownloadReady} buttonText="Export" />
-  </div>
+    <div className="col-span-1 w-full sm:w-auto h-full">
+      <ExportMenu onExport={onDownloadBatch} disabled={!batchDownloadReady} buttonText="Export" className="w-full h-full min-h-[44px] cursor-pointer" />
+    </div>
+  </>
 );
 
 const BulkUploadPanel = ({
@@ -66,7 +71,7 @@ const BulkUploadPanel = ({
   const sectionRef = useRef(null);
   const tableContainerRef = useRef(null);
 
-  // Track which row just flashed so we can apply the animation class
+  // track row flash
   const [flashEntry, setFlashEntry] = useState({ id: null, status: null });
   const prevLastCompletedRef = useRef(null);
 
@@ -82,7 +87,7 @@ const BulkUploadPanel = ({
     ? Math.round((completedJobs / batchJobs.length) * 100)
     : 0;
 
-  // Scroll the *currently running* row into view inside the table
+  // scroll running row into view
   useEffect(() => {
     if (!tableContainerRef.current || !runningJob) return;
     const row = tableContainerRef.current.querySelector(
@@ -93,8 +98,7 @@ const BulkUploadPanel = ({
     }
   }, [runningJob]);
 
-  // When a job settles: flash its row, scroll it into view, scroll the whole
-  // panel into view so the user's attention is drawn back to the queue.
+  // flash row and scroll on job finish
   useEffect(() => {
     if (!lastCompletedJobId) return;
     if (lastCompletedJobId === prevLastCompletedRef.current) return;
@@ -103,12 +107,12 @@ const BulkUploadPanel = ({
     const job = batchJobs.find((j) => j.id === lastCompletedJobId);
     if (!job) return;
 
-    // Apply row flash
+    // apply flash
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setFlashEntry({ id: lastCompletedJobId, status: job.status });
     const clearFlash = setTimeout(() => setFlashEntry({ id: null, status: null }), 1500);
 
-    // Scroll settled row into view inside the table
+    // scroll row in table
     if (tableContainerRef.current) {
       const row = tableContainerRef.current.querySelector(
         `[data-job-id="${lastCompletedJobId}"]`
@@ -118,7 +122,7 @@ const BulkUploadPanel = ({
       }
     }
 
-    // Scroll the whole card into view so the user sees the update
+    // scroll card
     if (sectionRef.current) {
       sectionRef.current.scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
@@ -131,14 +135,13 @@ const BulkUploadPanel = ({
       ref={sectionRef}
       className="relative overflow-hidden rounded-3xl border border-white/10 bg-white/5 shadow-inner-card backdrop-blur-xl px-4 py-5 sm:px-6 sm:py-7"
     >
-      {/* ── Glowing progress rail pinned to the top of the card ── */}
       {hasJobs && (
         <div className="absolute top-0 left-0 right-0 h-[3px] bg-white/[0.07]">
-          {/* Filled portion */}
           <div
             className="h-full bg-gradient-to-r from-emerald-500 via-emerald-400 to-teal-300 transition-[width] duration-700 ease-out"
             style={{ width: `${overallProgress}%` }}
           />
+
           {/* Indeterminate shimmer on the unfilled portion while running */}
           {isBatchRunning && overallProgress < 100 && (
             <div
@@ -201,12 +204,11 @@ const BulkUploadPanel = ({
           </div>
         ) : (
           <div className="space-y-4">
-            {/* Action buttons + progress counter */}
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
-              <div className="text-xs uppercase tracking-[0.3em] text-white/50">
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+              <div className="text-xs uppercase tracking-[0.3em] text-white/50 w-full sm:w-auto text-center sm:text-left">
                 Actions
               </div>
-              <div className="flex items-center gap-2">
+              <div className="grid grid-cols-2 sm:flex sm:flex-row items-center sm:justify-end gap-3 w-full sm:w-auto">
                 <ActionButtons
                   isBatchRunning={isBatchRunning}
                   batchJobs={batchJobs}
@@ -217,17 +219,16 @@ const BulkUploadPanel = ({
                 <button
                   type="button"
                   onClick={onResetBatch}
-                  className="inline-flex items-center gap-2 rounded-2xl border border-white/10 bg-white/5 px-3 py-2 text-xs sm:text-sm text-white/70 hover:text-white hover:border-white/40 transition disabled:opacity-60 disabled:cursor-not-allowed"
+                  className="col-span-2 w-full sm:w-auto inline-flex h-11 sm:h-10 items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 px-4 text-xs sm:text-sm text-white/70 hover:text-white hover:border-white/40 cursor-pointer transition disabled:opacity-60 disabled:cursor-not-allowed"
                   disabled={isBatchRunning}
                 >
                   <Trash2 className="h-4 w-4" />
-                  Clear
+                  <span>Clear</span>
                 </button>
               </div>
             </div>
 
-            {/* Progress label */}
-            <div className="space-y-1">
+            <div className="space-y-1 mt-6 sm:mt-4">
               <div className="flex flex-wrap items-center gap-2 text-[13px] text-white/60">
                 <span className="font-semibold text-white">
                   {completedJobs}/{batchJobs.length} done
@@ -250,11 +251,11 @@ const BulkUploadPanel = ({
             {/* Jobs table */}
             <div
               ref={tableContainerRef}
-              className="max-h-72 w-full overflow-y-auto overflow-x-auto rounded-xl border border-white/10"
+              className="mt-4 max-h-[380px] w-full overflow-y-auto overflow-x-auto rounded-2xl border border-white/10 hide-scrollbar"
             >
-              <table className="w-full text-sm min-w-max">
-                <thead className="sticky top-0 z-10 bg-black/40 backdrop-blur-xl border-b border-white/20 shadow-md text-left uppercase text-[10px] tracking-[0.25em] text-white/70 font-semibold">
-                  <tr>
+              <table className="w-full min-w-[600px] table-auto border-collapse text-left text-sm">
+                <thead className="sticky top-0 z-10 bg-ink/80 text-white/65 backdrop-blur-xl border-b border-white/10 font-medium">
+                  <tr className="uppercase text-[10px] tracking-[0.25em]">
                     <th className="px-3 py-3">#</th>
                     <th className="px-3 py-3">Profile URL</th>
                     <th className="px-3 py-3">Status</th>
@@ -270,16 +271,16 @@ const BulkUploadPanel = ({
                         key={job.id}
                         data-job-id={job.id}
                         className={clsx(
-                          "border-t border-white/5 text-white/80 transition-colors",
+                          "border-b border-white/5 last:border-b-0 text-white/80 transition-colors duration-150 hover:bg-white/[0.04]",
                           isFlashing && flashEntry.status === "success" && "row-flash-success",
                           isFlashing && flashEntry.status === "error" && "row-flash-error"
                         )}
                       >
-                        <td className="px-3 py-2.5 text-white/60">{index + 1}</td>
-                        <td className="px-3 py-2.5 break-all">
+                        <td className="px-4 py-3 text-white/60 font-mono">{index + 1}</td>
+                        <td className="px-4 py-3 break-all">
                           <p
                             className={clsx(
-                              "font-semibold",
+                              "font-semibold text-sm",
                               job.status === "success"
                                 ? "text-white"
                                 : "text-emerald-200/90 italic"
@@ -287,36 +288,36 @@ const BulkUploadPanel = ({
                           >
                             {job.profileName || "—"}
                           </p>
-                          <p className="text-[12px] text-white/50 mt-0.5">{job.url}</p>
+                          <p className="text-[11px] text-white/50 mt-1 line-clamp-1">{job.url}</p>
                           {job.error && (
-                            <p className="text-[12px] text-rose-300/90 mt-1 leading-snug">
+                            <p className="text-[11px] text-rose-300/90 mt-1 leading-snug">
                               {job.error}
                             </p>
                           )}
                         </td>
-                        <td className="px-3 py-2.5">
+                        <td className="px-4 py-3">
                           <span
                             className={clsx(
-                              "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-all duration-300",
+                              "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[10px] sm:text-[11px] font-semibold tracking-wider transition-all duration-300",
                               statusStyles[job.status]
                             )}
                           >
                             {job.status === "running" && (
-                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                              <Loader2 className="h-3 w-3 animate-spin" />
                             )}
                             {job.status.toUpperCase()}
                           </span>
                         </td>
-                        <td className="px-3 py-2.5 text-center font-semibold">
+                        <td className="px-4 py-3 text-center font-mono">
                           {job.records ? `${job.records} fetched` : "—"}
                         </td>
-                        <td className="px-3 py-2.5 text-center">
+                        <td className="px-4 py-3 text-center">
                           {(!isBatchRunning || job.status !== 'running') && onRemoveJob ? (
                             <button
                                onClick={() => onRemoveJob(job.id)}
                                aria-label="Remove job"
                                title="Remove job"
-                               className="text-white/30 hover:text-rose-400 transition-colors"
+                               className="text-white/30 hover:text-rose-400 transition-colors p-1"
                             >
                                <X className="h-4 w-4" />
                             </button>
