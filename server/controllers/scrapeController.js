@@ -9,7 +9,8 @@ import {
   delay,
 } from "../utils/scrapeHelpers.js";
 import { handleScrapeError } from "../utils/errorHelper.js";
-import { MAX_PAGES } from "../../src/constants/appConstants.js";
+
+const MAX_PAGES = 20; // max pages the API will process per request
 
 const validateScholarUrl = (raw) => {
   try {
