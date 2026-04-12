@@ -11,6 +11,8 @@ const PORT = process.env.PORT || 5050;
 
 const allowedOrigins = [
   process.env.CLIENT_ORIGIN || "https://scholar-xtract.vercel.app",
+  "https://dg-google-scolar-profile-extractor.vercel.app",
+  /^\/\/localhost(:\d+)?$/,
   /^http:\/\/localhost(:\d+)?$/,
   /^http:\/\/127\.0\.0\.1(:\d+)?$/,
 ];
