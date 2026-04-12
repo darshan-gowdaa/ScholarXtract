@@ -12,6 +12,7 @@ import {
   SearchX,
 } from "lucide-react";
 import * as XLSX from "xlsx";
+import ExportMenu from "../molecules/ExportMenu.jsx";
 
 const normalizeScholarLink = (rawLink) => {
   if (!rawLink) return "";
@@ -142,7 +143,6 @@ const ResultTable = ({
 
   // Reset visible items when the dataset or active year changes.
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setVisibleCount(ITEMS_PER_LOAD);
   }, [articles.length, activeYear]);
 
@@ -179,24 +179,21 @@ const ResultTable = ({
       direction: prev.key === key && prev.direction === "asc" ? "desc" : "asc",
     }));
 
-  const handleExportCSV = () => {
+  const handleExport = (format) => {
     const headers = ["Title", "Authors", "Year", "Cited By", "Article Link", "Cited By Link"];
-    const rows = sortedArticles.map((a) => [
-      a.title || "",
-      a.authors || "",
-      a.year || "",
-      a.citedBy || "",
-      a.articleLink || "",
-      a.citedByLink || "",
-    ]);
-    const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "Publications");
-    const filename = `Bulk_Fetch_${new Date()
-      .toISOString()
-      .replace(/[:.]/g, "-")
-      .slice(0, -5)}.xlsx`;
-    XLSX.writeFile(wb, filename);
+    const rows = sortedArticles.map((a) => ({
+      "Title": a.title || "",
+      "Authors": a.authors || "",
+      "Year": a.year || "",
+      "Cited By": a.citedBy || "",
+      "Article Link": a.articleLink || "",
+      "Cited By Link": a.citedByLink || "",
+    }));
+    
+    import("../../utils/exportUtils.js").then(({ executeExport }) => {
+      const filename = `Bulk_Fetch_${new Date().toISOString().replace(/[:.]/g, "-").slice(0, -5)}`;
+      executeExport(rows, format, filename, headers);
+    });
   };
 
   const renderSortIndicator = (key) => {
@@ -336,18 +333,7 @@ const ResultTable = ({
             )}
           </div>
           <div className="flex gap-2 sm:gap-3">
-            <Motion.button
-              type="button"
-              onClick={handleExportCSV}
-              whileHover={{ y: -1 }}
-              transition={{ type: "spring", stiffness: 400, damping: 25 }}
-              aria-label="Export articles as Excel file"
-              title="Export as Excel"
-              className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 rounded-lg border border-white/20 bg-white/5 px-4 py-2 text-xs sm:text-sm font-medium uppercase tracking-widest text-white/75 transition-all duration-200 hover:border-white/40 hover:bg-white/10 hover:text-white"
-            >
-              <Download className="h-4 w-4" aria-hidden="true" />
-              <span>Export</span>
-            </Motion.button>
+            <ExportMenu onExport={handleExport} />
           </div>
         </Motion.div>
       </div>

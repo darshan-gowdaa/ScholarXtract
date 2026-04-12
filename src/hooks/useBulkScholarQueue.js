@@ -489,14 +489,12 @@ const useBulkScholarQueue = (scrapeMode) => {
     }
   }, [isBatchRunning, scrapeMode]);
 
-  const handleBatchDownload = useCallback(() => {
+  const handleBatchDownload = useCallback((format = 'xlsx') => {
     if (!batchResults.length) {
       try {
         toast.error(
           "Run a batch scrape before attempting to download the workbook.",
-          {
-            ...baseToastConfig,
-          }
+          { ...baseToastConfig }
         );
       } catch {
         /* ignore toast errors */
@@ -506,46 +504,77 @@ const useBulkScholarQueue = (scrapeMode) => {
 
     if (!batchDownloadReady) return;
 
-    const workbook = utils.book_new();
+    if (format === 'xlsx') {
+      const workbook = utils.book_new();
 
-    const summarySheet = utils.json_to_sheet(
-      batchJobs.map((job, index) => ({
-        "#": index + 1,
-        Status: job.status.toUpperCase(),
-        "Profile Name": job.profileName || "-",
-        "Profile URL": job.url,
-        "Records Pulled": job.records,
-        "Last Error": job.error || "",
-      }))
-    );
-    utils.book_append_sheet(workbook, summarySheet, "Summary");
+      const summarySheet = utils.json_to_sheet(
+        batchJobs.map((job, index) => ({
+          "#": index + 1,
+          Status: job.status.toUpperCase(),
+          "Profile Name": job.profileName || "-",
+          "Profile URL": job.url,
+          "Records Pulled": job.records,
+          "Last Error": job.error || "",
+        }))
+      );
+      utils.book_append_sheet(workbook, summarySheet, "Summary");
 
-    batchResults.forEach((result, index) => {
-      if (!result.articles.length) return;
-      const formatted = result.articles.map((article, idx) => ({
-        "#": idx + 1,
-        Page: Math.floor(idx / 100) + 1,
-        Title: article.title,
-        Authors: article.authors,
-        Source: article.journalSource,
-        "Cited By": article.citedBy,
-        Year: article.year,
-        "Article Link": article.articleLink,
-        "Citations Link": article.citedByLink,
-      }));
-      const sheet = utils.json_to_sheet(formatted);
-      const label = sanitizeSheetName(result.profileName, index + 1);
-      utils.book_append_sheet(workbook, sheet, label || `Profile_${index + 1}`);
-    });
-
-    writeFileXLSX(workbook, buildWorkbookFileName());
-    setHasAutoDownloadedBatch(true);
-    try {
-      toast.success("Download completed.", {
-        ...baseToastConfig,
+      batchResults.forEach((result, index) => {
+        if (!result.articles.length) return;
+        const formatted = result.articles.map((article, idx) => ({
+          "#": idx + 1,
+          Page: Math.floor(idx / 100) + 1,
+          Title: article.title,
+          Authors: article.authors,
+          Source: article.journalSource,
+          "Cited By": String(article.citedBy || ""),
+          Year: String(article.year || ""),
+          "Article Link": article.articleLink,
+          "Citations Link": article.citedByLink,
+        }));
+        const sheet = utils.json_to_sheet(formatted);
+        const label = sanitizeSheetName(result.profileName, index + 1);
+        utils.book_append_sheet(workbook, sheet, label || `Profile_${index + 1}`);
       });
-    } catch {
-      /* ignore toast errors */
+
+      writeFileXLSX(workbook, buildWorkbookFileName());
+      setHasAutoDownloadedBatch(true);
+      try {
+        toast.success("Download completed.", { ...baseToastConfig });
+      } catch {
+        /* ignore toast errors */
+      }
+    } else {
+      // PDF or CSV: we flatten all profiles into one table
+      const flatData = [];
+      batchResults.forEach((result) => {
+        if (!result.articles.length) return;
+        result.articles.forEach((article, idx) => {
+           flatData.push({
+             "Profile": result.profileName || "Unknown",
+             "#": idx + 1,
+             "Title": article.title,
+             "Authors": article.authors,
+             "Source": article.journalSource,
+             "Cited By": String(article.citedBy || ""),
+             "Year": String(article.year || ""),
+             "Article Link": article.articleLink,
+             "Citations Link": article.citedByLink,
+           });
+        });
+      });
+      
+      if (!flatData.length) {
+         toast.error("No records found to export.", { ...baseToastConfig });
+         return;
+      }
+
+      import("../utils/exportUtils.js").then(({ executeExport }) => {
+        const baseFilename = buildWorkbookFileName().replace(/\.xlsx$/, "");
+        executeExport(flatData, format, baseFilename, Object.keys(flatData[0]));
+        setHasAutoDownloadedBatch(true);
+        toast.success("Download completed.", { ...baseToastConfig });
+      });
     }
   }, [batchDownloadReady, batchJobs, batchResults]);
 

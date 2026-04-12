@@ -1,9 +1,9 @@
 // src/components/StatsPanel.jsx
 import { forwardRef, useEffect, useMemo, useState, useRef } from "react";
 import { motion as Motion } from "framer-motion";
-import { Download } from "lucide-react";
 import StatCard from "../atoms/StatCard.jsx";
 import accentMap from "../accentMap.js";
+import ExportMenu from "../molecules/ExportMenu.jsx";
 
 const numberFormatter = new Intl.NumberFormat("en-US");
 
@@ -181,18 +181,13 @@ const StatsPanel = forwardRef(
                 </h2>
               </div>
               {downloadReady && (
-                <button
-                  type="button"
-                  onClick={onDownload}
-                  aria-label={`Download ${scholarName} publications as Excel file`}
-                  className={`flex items-center gap-2 rounded-full border border-emerald-300/60 bg-emerald-500/90 px-4 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-ink shadow-lg transition-all duration-200 hover:bg-emerald-400 hover:shadow-[0_0_20px_rgba(52,211,153,0.3)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 cursor-pointer whitespace-nowrap ${
+                <ExportMenu 
+                  onExport={onDownload} 
+                  buttonText="Download" 
+                  buttonClass={`flex items-center gap-2 rounded-full border border-emerald-300/60 bg-emerald-500/90 px-4 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-ink shadow-lg transition-all duration-200 hover:bg-emerald-400 hover:shadow-[0_0_20px_rgba(52,211,153,0.3)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 cursor-pointer whitespace-nowrap ${
                     showDownloadFlash ? "download-flash" : ""
                   }`}
-                >
-                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span className="hidden sm:inline">Download XLSX</span>
-                  <span className="sm:hidden">Download</span>
-                </button>
+                />
               )}
             </div>
           </Motion.div>

@@ -1,7 +1,6 @@
 // src/hooks/useScholarScraper.js
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "react-toastify";
-import { utils, writeFileXLSX } from "xlsx";
 
 import {
   API_URL,
@@ -192,8 +191,8 @@ const useScholarScraper = () => {
     [announceMilestones, delaySeconds, profileUrl, pushLog]
   );
 
-  // export articles to XLSX
-  const handleDownload = useCallback(() => {
+  // export articles
+  const handleDownload = useCallback((format = 'xlsx') => {
     if (!articles.length) {
       toast.info("Scrape first, download later.", { ...baseToastConfig });
       return;
@@ -210,19 +209,19 @@ const useScholarScraper = () => {
       Title: article.title,
       Authors: article.authors,
       "Journal / Source": article.journalSource,
-      "Cited By": article.citedBy,
-      Year: article.year,
+      "Cited By": String(article.citedBy || ""),
+      Year: String(article.year || ""),
       "Article Link": article.articleLink,
       "Citations Link": article.citedByLink,
     }));
 
-    const worksheet = utils.json_to_sheet(formatted);
-    const workbook = utils.book_new();
-    utils.book_append_sheet(workbook, worksheet, "Publications");
-    writeFileXLSX(workbook, getDownloadFileName());
-    setDownloadReady(false);
-    toast.success("Workbook ready. Check your downloads.", {
-      ...baseToastConfig,
+    import("../utils/exportUtils.js").then(({ executeExport }) => {
+      const baseFilename = getDownloadFileName().replace(/\.xlsx$/, "");
+      executeExport(formatted, format, baseFilename, Object.keys(formatted[0] || {}));
+      setDownloadReady(false);
+      toast.success("Export ready. Check your downloads.", {
+        ...baseToastConfig,
+      });
     });
   }, [articles, downloadReady, getDownloadFileName]);
 
