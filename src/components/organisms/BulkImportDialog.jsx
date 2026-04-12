@@ -7,7 +7,7 @@ import CustomCsvManager from "./CustomCsvManager.jsx";
 const BulkImportDialog = ({
   isOpen,
   onClose,
-  csvSources = [],
+  _csvSources = [],
   onImportFile,
   onImportCsvSource,
   isImporting = false,
@@ -104,16 +104,16 @@ const BulkImportDialog = ({
   const handleSelectSource = async (source, { isCustom = false } = {}) => {
     if (!source || !onImportCsvSource || isBusy) return;
     setActiveSourceId(source.id || source.url || "source");
-  if (isCustom) {
-    setIsCustomLoading(true);
-  }
+    if (isCustom) {
+      setIsCustomLoading(true);
+    }
     try {
       await onImportCsvSource(source);
     } finally {
       setActiveSourceId(null);
-    if (isCustom) {
-      setIsCustomLoading(false);
-    }
+      if (isCustom) {
+        setIsCustomLoading(false);
+      }
     }
   };
 
@@ -213,30 +213,6 @@ const BulkImportDialog = ({
 
                   <div className="mt-1 max-h-64 md:max-h-72 overflow-y-auto pr-1">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                      {csvSources.map((source) => (
-                        <button
-                          key={source.id}
-                          type="button"
-                          disabled={isBusy}
-                          onClick={() => handleSelectSource(source, { isCustom: false })}
-                          className="group flex items-center gap-3 rounded-2xl border border-white/12 bg-gradient-to-br from-emerald-500/18 via-emerald-500/8 to-emerald-400/5 px-3.5 py-2.5 text-xs font-medium text-emerald-50 shadow-[0_0_14px_rgba(16,185,129,0.35)] hover:border-emerald-300/80 hover:bg-emerald-500/25 hover:shadow-[0_0_22px_rgba(16,185,129,0.55)] transition-colors disabled:opacity-60 disabled:shadow-none"
-                        >
-                          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-500/15 border border-emerald-300/40 shadow-[0_0_12px_rgba(16,185,129,0.7)]">
-                            <FileSpreadsheet className="h-4.5 w-4.5 text-emerald-100" />
-                          </div>
-                          <div className="flex-1 text-left">
-                            <p className="truncate text-[11px] font-semibold text-emerald-50">
-                              {source.label}
-                            </p>
-                            <p className="text-[10px] text-emerald-100/70">
-                              Google Sheets · CSV
-                            </p>
-                          </div>
-                          {activeSourceId === source.id && (
-                            <Loader2 className="h-3.5 w-3.5 animate-spin text-emerald-100/80" />
-                          )}
-                        </button>
-                      ))}
 
                       {storedCustomSources.map((source) => (
                         <button

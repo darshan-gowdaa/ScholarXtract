@@ -5,6 +5,7 @@ import { utils, writeFileXLSX } from "xlsx";
 
 import {
   API_URL,
+  MAX_PAGES,
   SCRAPE_MODES,
   baseToastConfig,
   sleep,
@@ -12,8 +13,11 @@ import {
 
 const useScholarScraper = () => {
   const [profileUrl, setProfileUrl] = useState("");
-  const [maxPages, setMaxPages] = useState(20);
-  const [delaySeconds, setDelaySeconds] = useState(0);
+  // Derived directly — no state needed, avoids an extra render on mode change
+  const delaySeconds = useMemo(
+    () => SCRAPE_MODES[scrapeMode]?.delaySeconds ?? 0,
+    [scrapeMode]
+  );
   const [articles, setArticles] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
   const [progressLogs, setProgressLogs] = useState([]);
@@ -61,11 +65,7 @@ const useScholarScraper = () => {
       }));
   }, [articles]);
 
-  // Tie the configured delay seconds to whichever speed mode is selected.
-  useEffect(() => {
-    const modeDelay = SCRAPE_MODES[scrapeMode]?.delaySeconds ?? 0;
-    setDelaySeconds(modeDelay);
-  }, [scrapeMode]);
+
 
   // Drop the download flag if the form is cleared.
   useEffect(() => {
@@ -129,8 +129,8 @@ const useScholarScraper = () => {
         let aggregated = [];
         let start = 0;
 
-        for (let page = 0; page < maxPages; page += 1) {
-          pushLog(`Requesting page ${page + 1}/${maxPages}`);
+        for (let page = 0; page < MAX_PAGES; page += 1) {
+          pushLog(`Requesting page ${page + 1}/${MAX_PAGES}`);
           const response = await fetch(`${API_URL}/api/scrape/page`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -161,7 +161,7 @@ const useScholarScraper = () => {
           if (!payload.hasMore) break;
           start = payload.nextStart ?? start + 100;
 
-          if (page < maxPages - 1 && delaySeconds > 0) {
+          if (page < MAX_PAGES - 1 && delaySeconds > 0) {
             pushLog(`Cooling down ${delaySeconds}s to avoid blocks`);
             await sleep(delaySeconds * 1000);
           }
@@ -189,7 +189,7 @@ const useScholarScraper = () => {
         setIsLoading(false);
       }
     },
-    [announceMilestones, delaySeconds, maxPages, profileUrl, pushLog]
+    [announceMilestones, delaySeconds, profileUrl, pushLog]
   );
 
   // Export the in-memory articles into a workbook.
@@ -229,7 +229,6 @@ const useScholarScraper = () => {
   return {
     state: {
       profileUrl,
-      maxPages,
       delaySeconds,
       articles,
       isLoading,
@@ -244,8 +243,6 @@ const useScholarScraper = () => {
     },
     setters: {
       setProfileUrl,
-      setMaxPages,
-      setDelaySeconds,
       setScrapeMode,
     },
     actions: {

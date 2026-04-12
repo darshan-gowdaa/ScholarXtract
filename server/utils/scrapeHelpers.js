@@ -39,7 +39,7 @@ export const getRandomHeaders = (referer = "https://scholar.google.com/") => ({
   "Sec-Ch-Ua-Platform": '"Windows"',
 });
 
-const requestTimings = {};
+const requestTimings = new Map();
 const getRequestKey = (profileUrl) => {
   try {
     const url = new URL(profileUrl);
@@ -51,13 +51,23 @@ const getRequestKey = (profileUrl) => {
 
 export const enforceRequestSpacing = async (profileUrl) => {
   const key = getRequestKey(profileUrl);
-  const lastRequestTime = requestTimings[key] || 0;
+  const lastRequestTime = requestTimings.get(key) ?? 0;
   const timeSinceLastRequest = Date.now() - lastRequestTime;
   const minSpacingMs = 2000;
   if (timeSinceLastRequest < minSpacingMs) {
     await delay(minSpacingMs - timeSinceLastRequest);
   }
-  requestTimings[key] = Date.now();
+  requestTimings.set(key, Date.now());
+  
+  if (requestTimings.size > 200) {
+    // O(n) scan — no need to sort the entire map just to delete one entry
+    let oldestKey = null;
+    let oldestTime = Infinity;
+    for (const [k, t] of requestTimings) {
+      if (t < oldestTime) { oldestTime = t; oldestKey = k; }
+    }
+    if (oldestKey !== null) requestTimings.delete(oldestKey);
+  }
 };
 
 export const buildPageUrl = (profileUrl, start) => {
@@ -191,23 +201,27 @@ export const fetchWithScraperAPI = async (pageUrl, retries = 3) => {
           }
         }
 
-        // For 403 (blocked/credits exhausted), try next key
-        if (response.status === 403) {
+        // 401 = invalid API key, 403 = blocked/credits exhausted — try next key
+        if (response.status === 401 || response.status === 403) {
+          const reason = response.status === 401 ? "invalid API key (401)" : "blocked/credits exhausted (403)";
           console.log(
-            `[fetchWithScraperAPI] ${apiKeyEntry.label} returned 403 (blocked/credits exhausted), trying next key`
+            `[fetchWithScraperAPI] ${apiKeyEntry.label} returned ${reason}, trying next key`
           );
           failedKeys.push(apiKeyEntry.label);
           break; // Break out of retry loop, try next key
         }
 
-        // Other errors - don't try next key, just throw
+        // Other errors - extract a clean single-level message, then throw
         const status = response.status;
         const body = response.data;
-        const msg =
-          body && typeof body === "object"
+        // Avoid double-wrapping: if body already has a message string, use it directly
+        const rawMsg =
+          body && typeof body === "object" && typeof body.message === "string"
+            ? body.message
+            : body && typeof body === "object"
             ? JSON.stringify(body)
             : `HTTP ${status}`;
-        const e = new Error(`ScraperAPI error (${status}): ${msg}`);
+        const e = new Error(`ScraperAPI error (${status}): ${rawMsg}`);
         e.code = "PROXY_ERROR";
         e.statusCode = status;
         e.proxyBody = body;

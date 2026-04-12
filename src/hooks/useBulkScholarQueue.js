@@ -1,10 +1,11 @@
 // src/hooks/useBulkScholarQueue.js
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "react-toastify";
 import { read, utils, writeFileXLSX } from "xlsx";
 
 import {
   API_URL,
+  MAX_PAGES,
   SCRAPE_MODES,
   sleep,
   baseToastConfig,
@@ -12,6 +13,64 @@ import {
 
 const SUPPORTED_EXTENSIONS = /\.(xlsx|xls|csv)$/i;
 const MAX_BATCH_LINKS = 25;
+
+/**
+ * Converts a raw server/network error message into a polished,
+ * user-facing string with no internal jargon.
+ */
+const humanizeErrorMessage = (raw = "") => {
+  if (!raw) return "An unexpected error occurred. Please try again.";
+
+  const msg = raw.toLowerCase();
+
+  // ScraperAPI credential issues
+  if (msg.includes("invalid or expired") || msg.includes("no_proxy_key") || msg.includes("not configured")) {
+    return "The scraping service credentials are not set up correctly. Please contact the administrator.";
+  }
+
+  // All keys exhausted
+  if (msg.includes("exhausted") || msg.includes("credits_exhausted")) {
+    return "All proxy API keys have been used up. Please contact the administrator to renew the credentials.";
+  }
+
+  // Rate limited or CAPTCHA
+  if (msg.includes("rate-limit") || msg.includes("captcha") || msg.includes("throttl") || msg.includes("429")) {
+    return "Google Scholar has temporarily rate-limited this request. Please wait 1–2 minutes before retrying.";
+  }
+
+  // IP / proxy blocked
+  if (
+    msg.includes("blocked") ||
+    msg.includes("temporary ban") ||
+    msg.includes("403") ||
+    msg.includes("scraper")
+  ) {
+    return "Google Scholar blocked this request via the proxy. This is usually temporary — please retry after a minute.";
+  }
+
+  // ScraperAPI generic proxy error
+  if (msg.includes("proxy") || msg.includes("scraperapi error")) {
+    return "The proxy service encountered an error. Please try again shortly.";
+  }
+
+  // Network failures
+  if (msg.includes("failed to fetch") || msg.includes("network") || msg.includes("econnrefused") || msg.includes("etimedout")) {
+    return "A network error occurred. Please check your connection and try again.";
+  }
+
+  // Google Scholar unavailable
+  if (msg.includes("unavailable") || msg.includes("503")) {
+    return "Google Scholar appears to be temporarily unavailable. Please try again in a few minutes.";
+  }
+
+  // Fallback — return the server's already-friendly message if it doesn't look technical
+  if (raw.length < 200 && !raw.includes("Error:") && !msg.includes("http ")) {
+    return raw;
+  }
+
+  return "An unexpected error occurred while scraping this profile. Please try again.";
+};
+
 
 const normalizeUrl = (value) => {
   if (typeof value !== "string") return "";
@@ -75,6 +134,12 @@ const useBulkScholarQueue = (scrapeMode) => {
   const [uploadError, setUploadError] = useState("");
   const [batchResults, setBatchResults] = useState([]);
   const [bannerMessage, setBannerMessage] = useState(null);
+  // ID of the most recently settled job — drives row-flash & scroll-to in the UI
+  const [lastCompletedJobId, setLastCompletedJobId] = useState(null);
+
+  // Always-current ref so startBatchScrape never closes over a stale snapshot
+  const batchJobsRef = useRef(batchJobs);
+  useEffect(() => { batchJobsRef.current = batchJobs; }, [batchJobs]);
 
   const completedJobs = useMemo(
     () => batchJobs.filter((job) => job.status === "success").length,
@@ -93,6 +158,7 @@ const useBulkScholarQueue = (scrapeMode) => {
     setHasAutoDownloadedBatch(false);
     setUploadError("");
     setBannerMessage(null);
+    setLastCompletedJobId(null);
   }, []);
 
   const removeJob = useCallback((jobId) => {
@@ -285,7 +351,7 @@ const useBulkScholarQueue = (scrapeMode) => {
   }, []);
 
   const startBatchScrape = useCallback(async () => {
-    if (!batchJobs.length) {
+    if (!batchJobsRef.current.length) {
       try {
         toast.error(
           "Upload a workbook with at least one Google Scholar profile link before starting the batch.",
@@ -309,7 +375,7 @@ const useBulkScholarQueue = (scrapeMode) => {
       prev.map((job) => ({ ...job, status: "pending", error: "" }))
     );
 
-    const jobSnapshot = [...batchJobs];
+    const jobSnapshot = [...batchJobsRef.current];
     const results = [];
     const cooldownSeconds = SCRAPE_MODES[scrapeMode]?.delaySeconds ?? 0;
 
@@ -321,12 +387,20 @@ const useBulkScholarQueue = (scrapeMode) => {
         )
       );
 
+      // Hard timeout: abort if the server hasn't responded within 90 seconds.
+      // This prevents one stalled profile from freezing the entire queue.
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 90_000);
+
       try {
         const response = await fetch(`${API_URL}/api/scrape`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ profileUrl: job.url, maxPages: 20 }),
+          // maxPages limits the worst-case wait time
+          body: JSON.stringify({ profileUrl: job.url, maxPages: MAX_PAGES }),
+          signal: controller.signal,
         });
+        clearTimeout(timeoutId);
 
         if (!response.ok) {
           const errorPayload = await response.json().catch(() => ({}));
@@ -358,18 +432,26 @@ const useBulkScholarQueue = (scrapeMode) => {
               : entry
           )
         );
+        setLastCompletedJobId(job.id);
       } catch (error) {
+        clearTimeout(timeoutId);
+        const rawMsg =
+          error.name === "AbortError"
+            ? "Request timed out after 90 seconds. Google Scholar may be under heavy load — please retry this profile."
+            : error.message;
+        const friendlyError = humanizeErrorMessage(rawMsg);
         setBatchJobs((prev) =>
           prev.map((entry) =>
             entry.id === job.id
               ? {
                   ...entry,
                   status: "error",
-                  error: error.message,
+                  error: friendlyError,
                 }
               : entry
           )
         );
+        setLastCompletedJobId(job.id);
       }
 
       const shouldPause = index < jobSnapshot.length - 1;
@@ -405,7 +487,7 @@ const useBulkScholarQueue = (scrapeMode) => {
         /* ignore toast errors */
       }
     }
-  }, [batchJobs, isBatchRunning, scrapeMode]);
+  }, [isBatchRunning, scrapeMode]);
 
   const handleBatchDownload = useCallback(() => {
     if (!batchResults.length) {
@@ -478,6 +560,7 @@ const useBulkScholarQueue = (scrapeMode) => {
       batchResults,
       bannerMessage,
       hasAutoDownloadedBatch,
+      lastCompletedJobId,
     },
     actions: {
       handleWorkbookSelection,

@@ -13,7 +13,7 @@ export default defineConfig({
     compression({
       algorithm: "gzip",
       include: /\.(js|css|html|svg|json|wasm)$/,
-      threshold: 1024, // only compress files > 1 KB
+      threshold: 1024,
       deleteOriginalAssets: false,
     }),
 
@@ -29,32 +29,30 @@ export default defineConfig({
   build: {
     target: "esnext",
     cssCodeSplit: true,
-    sourcemap: false, // no source maps in production
-    assetsInlineLimit: 4096, // inline assets < 4 KB as base64
-
-
+    sourcemap: false,
+    assetsInlineLimit: 8192,
+    // Vite 8 / Rolldown: use oxc minifier (esbuild no longer bundled)
+    minify: "oxc",
+    cssMinify: true,
+    reportCompressedSize: false,
+    modulePreload: { polyfill: false },
+    chunkSizeWarningLimit: 800,
 
     rollupOptions: {
+      // treeshake.preset was removed in Rolldown — use moduleSideEffects only
+      treeshake: {
+        moduleSideEffects: false,
+      },
       output: {
-        // Fine-grained chunk splitting
         manualChunks(id) {
           if (!id.includes("node_modules")) return;
-
           if (id.includes("xlsx")) return "excel";
-
           if (id.includes("framer-motion")) return "motion";
-
           if (id.includes("lucide-react")) return "icons";
-
           if (id.includes("react-dom") || id.includes("react/")) return "react-core";
-
           if (id.includes("react-toastify")) return "toast";
-
-          // everything else in node_modules → vendor
           return "vendor";
         },
-
-        // Stable, content-hashed filenames
         entryFileNames: "assets/[name]-[hash].js",
         chunkFileNames: "assets/[name]-[hash].js",
         assetFileNames: "assets/[name]-[hash][extname]",

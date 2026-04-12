@@ -1,7 +1,7 @@
 // src/components/StatsPanel.jsx
 import { forwardRef, useEffect, useMemo, useState, useRef } from "react";
 import { motion as Motion } from "framer-motion";
-import { Download, ChevronRight, ChevronLeft } from "lucide-react";
+import { Download } from "lucide-react";
 import StatCard from "../atoms/StatCard.jsx";
 import accentMap from "../accentMap.js";
 
@@ -16,7 +16,7 @@ const YearlyMetricCard = ({
 }) => {
   const styles = accentMap[accent] ?? accentMap.base;
   const scrollContainerRef = useRef(null);
-  
+
   const hasActiveSelection = entries.some((entry) => entry.year === activeYear);
   const displayEntry = hasActiveSelection
     ? entries.find((entry) => entry.year === activeYear)
@@ -30,17 +30,17 @@ const YearlyMetricCard = ({
 
   return (
     <Motion.article
-      className={`group relative overflow-hidden rounded-2xl sm:rounded-3xl border border-white/10 bg-linear-to-br backdrop-blur-xl p-4 sm:p-6 transition-colors duration-500 ease-out ${styles.bg} ${styles.border}`}
-      initial={{ opacity: 0, scale: 0.95 }}
+      className={`group relative overflow-hidden rounded-2xl sm:rounded-3xl border border-white/10 bg-linear-to-br backdrop-blur-xl p-4 sm:p-6 transition-colors duration-400 ease-out panel-contain ${styles.bg} ${styles.border}`}
+      initial={{ opacity: 0, scale: 0.96 }}
       whileInView={{ opacity: 1, scale: 1 }}
-      whileHover={{
-        boxShadow: "0 0 40px -10px rgba(255,255,255,0.1)",
-      }}
-      viewport={{ once: true }}
-      transition={{ duration: 0.6, ease: "easeOut" }}
+      whileHover={{ boxShadow: "0 0 36px -8px rgba(255,255,255,0.08)" }}
+      viewport={{ once: true, margin: "-40px" }}
+      transition={{ duration: 0.5, ease: "easeOut" }}
     >
+      {/* Ambient glow on hover */}
       <div
-        className={`absolute -right-12 -top-12 h-32 w-32 rounded-full blur-3xl transition-opacity duration-700 opacity-0 group-hover:opacity-100 ${styles.glow}`}
+        className={`absolute -right-10 -top-10 h-28 w-28 rounded-full blur-3xl transition-opacity duration-600 opacity-0 group-hover:opacity-100 ${styles.glow}`}
+        aria-hidden="true"
       />
 
       <div className="relative z-10 flex flex-col gap-2">
@@ -48,35 +48,42 @@ const YearlyMetricCard = ({
           {title}
         </p>
         <div className="flex items-baseline gap-3">
-          <p className="text-3xl sm:text-4xl font-semibold text-white tabular-nums">
+          <p className="text-3xl sm:text-4xl font-semibold text-white tabular-nums font-mono" aria-live="polite">
             {displayEntry ? numberFormatter.format(displayEntry.value) : "—"}
           </p>
           {displayEntry && (
-            <span className="text-sm sm:text-base text-white/70">
+            <span className="text-sm sm:text-base text-white/65 font-mono">
               {displayYear}
             </span>
           )}
         </div>
-        <p className="text-xs text-white/60">
+        <p className="text-xs text-white/50" aria-live="polite">
           {hasActiveSelection
             ? "Filter active — click again to clear."
             : entries.length
-            ? "Click on a year to compare."
+            ? "Click a year to filter."
             : "No yearly data available yet."}
         </p>
       </div>
 
-      {/* Scrollable Container Wrapper */}
+      {/* Scrollable year pills */}
       <div className="relative mt-4 group/scroll">
-        {/* Left Scroll Shadow Hint */}
-        <div className="pointer-events-none absolute left-0 top-0 bottom-0 z-20 w-8 bg-gradient-to-r from-black/40 to-transparent opacity-0 transition-opacity duration-300 sm:group-hover/scroll:opacity-100 rounded-l-xl" />
-        
-        {/* Right Scroll Shadow Hint */}
-        <div className="pointer-events-none absolute right-0 top-0 bottom-0 z-20 w-12 bg-gradient-to-l from-black/40 to-transparent rounded-r-xl" />
+        {/* Left fade hint */}
+        <div
+          className="pointer-events-none absolute left-0 top-0 bottom-0 z-20 w-8 bg-gradient-to-r from-black/35 to-transparent opacity-0 transition-opacity duration-300 sm:group-hover/scroll:opacity-100 rounded-l-xl"
+          aria-hidden="true"
+        />
+        {/* Right fade hint */}
+        <div
+          className="pointer-events-none absolute right-0 top-0 bottom-0 z-20 w-10 bg-gradient-to-l from-black/35 to-transparent rounded-r-xl"
+          aria-hidden="true"
+        />
 
-        <div 
+        <div
           ref={scrollContainerRef}
-          className="relative z-10 flex gap-2 overflow-x-auto pb-2 pr-4 hide-scrollbar mask-linear-fade"
+          role="group"
+          aria-label={`${title} by year`}
+          className="relative z-10 flex gap-2 overflow-x-auto pb-2 pr-4 hide-scrollbar"
         >
           {entries.map(({ year, value }) => {
             const isActive = year === activeYear;
@@ -85,14 +92,16 @@ const YearlyMetricCard = ({
                 key={year}
                 type="button"
                 onClick={() => handleYearClick(year)}
-                className={`relative flex min-w-[78px] shrink-0 flex-col items-center rounded-2xl border px-3 py-2 text-xs font-semibold uppercase tracking-[0.2em] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 ${
+                aria-pressed={isActive}
+                aria-label={`${year}: ${numberFormatter.format(value)}${isActive ? " — active filter" : ""}`}
+                className={`relative flex min-w-[78px] shrink-0 flex-col items-center rounded-2xl border px-3 py-2 text-xs font-semibold uppercase tracking-[0.2em] transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 ${
                   isActive
-                    ? "border-white/30 bg-white/15 text-white"
-                    : "border-white/10 bg-white/5 text-white/60 hover:border-white/20 hover:text-white/80"
+                    ? "border-white/35 bg-white/15 text-white shadow-[0_0_12px_rgba(255,255,255,0.08)]"
+                    : "border-white/10 bg-white/5 text-white/55 hover:border-white/25 hover:bg-white/10 hover:text-white/85"
                 }`}
               >
                 <span>{year}</span>
-                <span className="mt-2 text-lg font-semibold tracking-normal text-white tabular-nums">
+                <span className="mt-2 text-lg font-semibold tracking-normal text-white tabular-nums font-mono">
                   {value}
                 </span>
               </button>
@@ -150,40 +159,37 @@ const StatsPanel = forwardRef(
         return undefined;
       }
       setShowDownloadFlash(true);
-      const timer = setTimeout(() => {
-        setShowDownloadFlash(false);
-      }, 5000);
+      const timer = setTimeout(() => setShowDownloadFlash(false), 5000);
       return () => clearTimeout(timer);
     }, [downloadReady]);
 
     return (
-      <div ref={ref}>
-        {/* Scholar Info (Top) */}
+      <div ref={ref} className="flex flex-col gap-3 sm:gap-4">
+        {/* Scholar info header */}
         {scholarName && (
           <Motion.div
-            initial={{ opacity: 0, y: 10 }}
+            initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.35 }}
-            className="mb-4 sm:mb-6 rounded-[28px] border border-white/10 bg-white/5 p-4 sm:p-6 text-left shadow-inner-card"
+            transition={{ duration: 0.3 }}
+            className="rounded-[28px] border border-white/10 bg-white/5 p-4 sm:p-6 text-left shadow-inner-card panel-contain"
           >
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
               <div className="flex-1 min-w-0">
-                <p className="text-xs uppercase tracking-[0.3em] text-white/60">
-                  Scholar
-                </p>
-                <h3 className="mt-2 text-2xl sm:text-3xl font-semibold text-white break-words">
+                <p className="text-xs uppercase tracking-[0.3em] text-white/55">Scholar</p>
+                <h2 className="mt-2 text-2xl sm:text-3xl font-semibold text-white break-words">
                   {scholarName}
-                </h3>
+                </h2>
               </div>
               {downloadReady && (
                 <button
                   type="button"
                   onClick={onDownload}
-                  className={`flex items-center gap-2 rounded-full border border-emerald-300/60 bg-emerald-500/90 px-4 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-ink shadow-lg transition hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-0 cursor-pointer whitespace-nowrap ${
+                  aria-label={`Download ${scholarName} publications as Excel file`}
+                  className={`flex items-center gap-2 rounded-full border border-emerald-300/60 bg-emerald-500/90 px-4 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-ink shadow-lg transition-all duration-200 hover:bg-emerald-400 hover:shadow-[0_0_20px_rgba(52,211,153,0.3)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 cursor-pointer whitespace-nowrap ${
                     showDownloadFlash ? "download-flash" : ""
                   }`}
                 >
-                  <Download className="h-3.5 w-3.5" />
+                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
                   <span className="hidden sm:inline">Download XLSX</span>
                   <span className="sm:hidden">Download</span>
                 </button>
@@ -192,28 +198,26 @@ const StatsPanel = forwardRef(
           </Motion.div>
         )}
 
-        {/* Stat Cards */}
+        {/* Stat cards */}
         <Motion.section
-          initial={{ opacity: 0, y: 20 }}
+          aria-label="Publication statistics"
+          initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1 }}
+          transition={{ delay: 0.08 }}
           className="grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-2"
         >
           <StatCard title="Publications pulled" value={articlesLength} />
-          <StatCard
-            title="Total citations"
-            value={totalCitations}
-            accent="sun"
-          />
+          <StatCard title="Total citations" value={totalCitations} accent="sun" />
         </Motion.section>
 
-        {/* Yearly Metrics */}
+        {/* Yearly metric cards */}
         {(publicationEntries.length || citationEntries.length) && (
           <Motion.section
-            initial={{ opacity: 0, y: 20 }}
+            aria-label="Yearly metrics"
+            initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.15 }}
-            className="mt-3 sm:mt-4 grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-2"
+            transition={{ delay: 0.14 }}
+            className="grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-2"
           >
             {publicationEntries.length > 0 && (
               <YearlyMetricCard

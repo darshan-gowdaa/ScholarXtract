@@ -2,20 +2,23 @@
 @import 'tailwindcss';
 
 @theme {
-  --font-sans: 'SF Pro Display', Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
-    sans-serif;
-  --color-ink: #05040b;
+  --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'Fira Code', 'SF Mono', ui-monospace, monospace;
+  --color-ink: #030208;
   --color-ink-soft: #0f0d18;
   --color-ink-card: #151225;
   --color-accent-sun: #f6c343;
   --color-accent-sky: #73c0f4;
   --color-accent-rose: #ff6b9c;
+  --color-accent-emerald: #34d399;
   --shadow-glass: 0 20px 80px rgba(15, 10, 40, 0.35);
   --shadow-inner-card: inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  --background-image-hero-gradient: radial-gradient(circle at 20% 20%, rgba(255, 255, 255, 0.18), transparent 40%),
-    radial-gradient(circle at 80% 0%, rgba(115, 192, 244, 0.25), transparent 45%);
+  --background-image-hero-gradient: radial-gradient(ellipse 80% 50% at 20% 20%, rgba(255, 107, 156, 0.12), transparent 55%),
+    radial-gradient(ellipse 70% 50% at 80% 10%, rgba(115, 192, 244, 0.15), transparent 50%),
+    radial-gradient(ellipse 60% 40% at 50% 90%, rgba(246, 195, 67, 0.08), transparent 50%);
 }
 
+/* ── Base ─────────────────────────────────────────────────────── */
 :root {
   font-family: var(--font-sans);
   color-scheme: dark;
@@ -39,13 +42,15 @@ body {
 }
 
 ::selection {
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(115, 192, 244, 0.25);
   color: #fff;
 }
 
+/* ── Cursors ─────────────────────────────────────────────────── */
 button,
 a,
 [role="button"],
+[role="tab"],
 input[type="submit"],
 input[type="button"],
 label[for] {
@@ -65,23 +70,33 @@ button:disabled {
   cursor: not-allowed;
 }
 
-a:hover,
-button:hover:not(:disabled) {
-  cursor: pointer;
+/* ── Monospace accent utility ─────────────────────────────────── */
+.font-mono {
+  font-family: var(--font-mono);
 }
 
+/* ── Focus ring: accessible + visually tight ─────────────────── */
+:focus-visible {
+  outline: 2px solid rgba(115, 192, 244, 0.7);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* ── Toast: iOS-style pill ───────────────────────────────────── */
 .ios-toast {
-  background: rgba(8, 5, 20, 0.85) !important;
+  background: rgba(8, 5, 20, 0.90) !important;
   border-radius: 28px !important;
-  border: 1px solid rgba(255, 255, 255, 0.08) !important;
-  backdrop-filter: blur(28px);
-  box-shadow: 0 24px 80px rgba(5, 4, 11, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.10) !important;
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  box-shadow: 0 24px 80px rgba(5, 4, 11, 0.5), 0 0 0 0.5px rgba(255,255,255,0.06) inset;
   padding: 0.9rem 1.2rem !important;
   display: inline-flex !important;
   align-items: center;
   gap: 0.6rem;
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
   transform-origin: center;
+  will-change: transform, opacity;
 }
 
 .Toastify__toast-container .Toastify__toast.ios-toast.Toastify__toast--enter {
@@ -93,27 +108,13 @@ button:hover:not(:disabled) {
 }
 
 @keyframes toastSlideIn {
-  0% {
-    opacity: 0;
-    transform: translateY(20px) scale(0.95);
-  }
-
-  100% {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
+  from { opacity: 0; transform: translateY(20px) scale(0.95); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 @keyframes toastSlideOut {
-  0% {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-
-  100% {
-    opacity: 0;
-    transform: translateY(-10px) scale(0.95);
-  }
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to   { opacity: 0; transform: translateY(-10px) scale(0.95); }
 }
 
 .Toastify__toast-container {
@@ -145,40 +146,153 @@ button:hover:not(:disabled) {
   height: 3px;
 }
 
+/* ── Download flash ──────────────────────────────────────────── */
 @keyframes downloadFlash {
-  0% {
-    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.65);
-    transform: translateY(0);
-  }
-
-  50% {
-    box-shadow: 0 0 16px 2px rgba(16, 185, 129, 0.7);
-    transform: translateY(-1px);
-  }
-
-  100% {
-    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
-    transform: translateY(0);
-  }
+  0%   { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.65); }
+  50%  { box-shadow: 0 0 20px 4px rgba(52, 211, 153, 0.55); }
+  100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
 }
 
 .download-flash {
-  animation: downloadFlash 0.9s ease-in-out infinite;
+  animation: downloadFlash 1s ease-in-out infinite;
+  will-change: box-shadow;
 }
 
+/* ── Scrollbar hide ───────────────────────────────────────────── */
 .hide-scrollbar {
   scrollbar-width: none;
+  -ms-overflow-style: none;
 }
 
 .hide-scrollbar::-webkit-scrollbar {
   display: none;
 }
 
+/* ── Shimmer (skeletons) ─────────────────────────────────────── */
 @keyframes shimmer {
-  0% { transform: translateX(-100%); }
+  0%   { transform: translateX(-100%); }
   100% { transform: translateX(200%); }
 }
 
 .animate-shimmer {
   animation: shimmer 1.5s infinite ease-in-out;
+  will-change: transform;
+}
+
+/* ── Bulk queue row flash ────────────────────────────────────── */
+@keyframes row-flash-success {
+  0%   { background-color: rgba(52, 211, 153, 0.22); }
+  55%  { background-color: rgba(52, 211, 153, 0.10); }
+  100% { background-color: transparent; }
+}
+
+@keyframes row-flash-error {
+  0%   { background-color: rgba(239, 68, 68, 0.22); }
+  55%  { background-color: rgba(239, 68, 68, 0.10); }
+  100% { background-color: transparent; }
+}
+
+.row-flash-success { animation: row-flash-success 1.4s ease-out forwards; }
+.row-flash-error   { animation: row-flash-error   1.4s ease-out forwards; }
+
+/* ── Bulk progress rail shimmer ──────────────────────────────── */
+@keyframes progress-shimmer {
+  0%   { transform: translateX(-180%); }
+  100% { transform: translateX(450%); }
+}
+
+.animate-progress-shimmer {
+  animation: progress-shimmer 2s ease-in-out infinite;
+  will-change: transform;
+}
+
+/* ── CSS-only hero sparkles (replaces 8× Framer-Motion nodes) ── */
+.hero-sparkles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+}
+
+.hero-sparkles::before,
+.hero-sparkles::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: 0 0 8px 2px rgba(255, 255, 255, 0.6);
+  animation: sparkle-float 4s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes sparkle-float {
+  0%, 100% { opacity: 0; transform: translateY(0) scale(0.5); }
+  40%       { opacity: 1; transform: translateY(-22px) scale(1.1); }
+  70%       { opacity: 0.6; transform: translateY(-10px) scale(0.8); }
+}
+
+/* 8 sparkle dots via multiple box-shadow on pseudo-element */
+.hero-sparkles-canvas {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  z-index: 0;
+}
+
+.sparkle-dot {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 10px 2px rgba(255,255,255,0.8);
+  will-change: transform, opacity;
+  animation: sparkle-float var(--dur, 4s) ease-in-out infinite var(--delay, 0s);
+}
+
+/* ── Panels: paint containment ───────────────────────────────── */
+.panel-contain {
+  contain: layout style;
+}
+
+/* ── Gradient text utility ────────────────────────────────────── */
+.gradient-text {
+  background: linear-gradient(135deg, #ff6b9c 0%, #73c0f4 50%, #f6c343 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  background-size: 200% 200%;
+  animation: gradient-pan 5s linear infinite;
+  will-change: background-position;
+}
+
+@keyframes gradient-pan {
+  0%   { background-position: 0% 50%; }
+  50%  { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+/* ── prefers-reduced-motion: disable ALL animations ─────────── */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .sparkle-dot,
+  .hero-sparkles::before,
+  .hero-sparkles::after,
+  .animate-shimmer,
+  .animate-progress-shimmer,
+  .download-flash,
+  .gradient-text {
+    animation: none !important;
+    opacity: 1 !important;
+  }
 }

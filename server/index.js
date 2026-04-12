@@ -9,14 +9,17 @@ dotenv.config();
 const app = express();
 const PORT = process.env.PORT || 5050;
 
-app.use(cors({ origin: process.env.CLIENT_ORIGIN || "*" }));
+const allowedOrigin = process.env.CLIENT_ORIGIN || "https://dg-google-scolar-profile-extractor.vercel.app";
+app.use(cors({ origin: allowedOrigin }));
 app.use(express.json({ limit: "1mb" }));
 
 app.use((req, res, next) => {
-  console.log(
-    `[${new Date().toISOString()}] ${req.method} ${req.originalUrl}`,
-    req.body && Object.keys(req.body).length ? JSON.stringify(req.body) : ""
-  );
+  if (process.env.NODE_ENV !== "production") {
+    console.log(
+      `[${new Date().toISOString()}] ${req.method} ${req.originalUrl}`,
+      req.body && Object.keys(req.body).length ? JSON.stringify(req.body) : ""
+    );
+  }
   next();
 });
 

@@ -1,5 +1,5 @@
 // src/components/BulkUploadPanel.jsx
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Upload,
   FileSpreadsheet,
@@ -7,7 +7,6 @@ import {
   Loader2,
   Play,
   Download,
-  ChevronDown,
 } from "lucide-react";
 import { clsx } from "clsx";
 
@@ -67,18 +66,14 @@ const BulkUploadPanel = ({
   onStartBatch,
   onResetBatch,
   onDownloadBatch,
+  lastCompletedJobId,
 }) => {
+  const sectionRef = useRef(null);
   const tableContainerRef = useRef(null);
 
-  const handleImportClick = () => {
-    console.log('Import button clicked');
-    if (onOpenImportDialog) {
-      console.log('Calling onOpenImportDialog');
-      onOpenImportDialog();
-    } else {
-      console.log('onOpenImportDialog is not defined');
-    }
-  };
+  // Track which row just flashed so we can apply the animation class
+  const [flashEntry, setFlashEntry] = useState({ id: null, status: null });
+  const prevLastCompletedRef = useRef(null);
 
   const hasJobs = batchJobs.length > 0;
   const allJobsFinished =
@@ -92,18 +87,83 @@ const BulkUploadPanel = ({
     ? Math.round((completedJobs / batchJobs.length) * 100)
     : 0;
 
+  // Scroll the *currently running* row into view inside the table
   useEffect(() => {
     if (!tableContainerRef.current || !runningJob) return;
     const row = tableContainerRef.current.querySelector(
       `[data-job-id="${runningJob.id}"]`
     );
     if (row) {
-      row.scrollIntoView({ behavior: "smooth", block: "center" });
+      row.scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
   }, [runningJob]);
 
+  // When a job settles: flash its row, scroll it into view, scroll the whole
+  // panel into view so the user's attention is drawn back to the queue.
+  useEffect(() => {
+    if (!lastCompletedJobId) return;
+    if (lastCompletedJobId === prevLastCompletedRef.current) return;
+    prevLastCompletedRef.current = lastCompletedJobId;
+
+    const job = batchJobs.find((j) => j.id === lastCompletedJobId);
+    if (!job) return;
+
+    // Apply row flash
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setFlashEntry({ id: lastCompletedJobId, status: job.status });
+    const clearFlash = setTimeout(() => setFlashEntry({ id: null, status: null }), 1500);
+
+    // Scroll settled row into view inside the table
+    if (tableContainerRef.current) {
+      const row = tableContainerRef.current.querySelector(
+        `[data-job-id="${lastCompletedJobId}"]`
+      );
+      if (row) {
+        row.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+    }
+
+    // Scroll the whole card into view so the user sees the update
+    if (sectionRef.current) {
+      sectionRef.current.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    return () => clearTimeout(clearFlash);
+  }, [lastCompletedJobId, batchJobs]);
+
   return (
-    <section className="rounded-3xl border border-white/10 bg-white/5 shadow-inner-card backdrop-blur-xl px-4 py-5 sm:px-6 sm:py-7">
+    <section
+      ref={sectionRef}
+      className="relative overflow-hidden rounded-3xl border border-white/10 bg-white/5 shadow-inner-card backdrop-blur-xl px-4 py-5 sm:px-6 sm:py-7"
+    >
+      {/* ── Glowing progress rail pinned to the top of the card ── */}
+      {hasJobs && (
+        <div className="absolute top-0 left-0 right-0 h-[3px] bg-white/[0.07]">
+          {/* Filled portion */}
+          <div
+            className="h-full bg-gradient-to-r from-emerald-500 via-emerald-400 to-teal-300 transition-[width] duration-700 ease-out"
+            style={{ width: `${overallProgress}%` }}
+          />
+          {/* Indeterminate shimmer on the unfilled portion while running */}
+          {isBatchRunning && overallProgress < 100 && (
+            <div
+              className="absolute top-0 h-full overflow-hidden"
+              style={{ left: `${overallProgress}%`, right: 0 }}
+            >
+              <div className="h-full w-1/3 bg-gradient-to-r from-transparent via-white/35 to-transparent animate-progress-shimmer" />
+            </div>
+          )}
+          {/* Subtle glow beneath the fill */}
+          {overallProgress > 0 && (
+            <div
+              className="absolute top-0 h-[6px] -mt-[3px] bg-emerald-400/30 blur-sm transition-[width] duration-700"
+              style={{ width: `${overallProgress}%` }}
+            />
+          )}
+        </div>
+      )}
+
+      {/* ── Header row ── */}
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="text-xs uppercase tracking-[0.2em] text-white/50">
@@ -117,7 +177,7 @@ const BulkUploadPanel = ({
           <div className="flex gap-2">
             <button
               type="button"
-              onClick={handleImportClick}
+              onClick={onOpenImportDialog}
               disabled={isBatchRunning}
               className="inline-flex items-center gap-2 rounded-2xl border border-dashed border-white/25 bg-white/5 px-4 py-2 text-sm font-semibold text-white/80 hover:bg-white/10 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
             >
@@ -146,6 +206,7 @@ const BulkUploadPanel = ({
           </div>
         ) : (
           <div className="space-y-4">
+            {/* Action buttons + progress counter */}
             <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
               <div className="text-xs uppercase tracking-[0.3em] text-white/50">
                 Actions
@@ -169,6 +230,8 @@ const BulkUploadPanel = ({
                 </button>
               </div>
             </div>
+
+            {/* Progress label */}
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-2 text-[13px] text-white/60">
                 <span className="font-semibold text-white">
@@ -183,20 +246,13 @@ const BulkUploadPanel = ({
                   </span>
                 )}
               </div>
-              <div className="mt-1">
-                <div className="flex items-center justify-between text-[11px] uppercase tracking-[0.2em] text-white/40 mb-1">
-                  <span>Loading progress</span>
-                  <span>{overallProgress}%</span>
-                </div>
-                <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
-                  <div
-                    className="h-full rounded-full bg-emerald-400 transition-all"
-                    style={{ width: `${overallProgress}%` }}
-                  />
-                </div>
+              <div className="flex items-center justify-between text-[11px] uppercase tracking-[0.2em] text-white/40">
+                <span>Loading progress</span>
+                <span>{overallProgress}%</span>
               </div>
             </div>
 
+            {/* Jobs table */}
             <div
               ref={tableContainerRef}
               className="max-h-72 overflow-y-auto rounded-xl border border-white/10"
@@ -211,49 +267,56 @@ const BulkUploadPanel = ({
                   </tr>
                 </thead>
                 <tbody>
-                  {batchJobs.map((job, index) => (
-                    <tr
-                      key={job.id}
-                      data-job-id={job.id}
-                      className="border-t border-white/5 text-white/80"
-                    >
-                      <td className="px-3 py-2 text-white/60">{index + 1}</td>
-                      <td className="px-3 py-2 break-all">
-                        <p
-                          className={clsx(
-                            "font-semibold",
-                            job.status === "success"
-                              ? "text-white"
-                              : "text-emerald-200/90 italic"
-                          )}
-                        >
-                          {job.profileName || "—"}
-                        </p>
-                        <p className="text-[12px] text-white/60">{job.url}</p>
-                        {job.error && (
-                          <p className="text-[12px] text-rose-200 mt-1">
-                            {job.error}
-                          </p>
+                  {batchJobs.map((job, index) => {
+                    const isFlashing = flashEntry.id === job.id;
+                    return (
+                      <tr
+                        key={job.id}
+                        data-job-id={job.id}
+                        className={clsx(
+                          "border-t border-white/5 text-white/80 transition-colors",
+                          isFlashing && flashEntry.status === "success" && "row-flash-success",
+                          isFlashing && flashEntry.status === "error" && "row-flash-error"
                         )}
-                      </td>
-                      <td className="px-3 py-2">
-                        <span
-                          className={clsx(
-                            "inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-semibold transition",
-                            statusStyles[job.status]
+                      >
+                        <td className="px-3 py-2.5 text-white/60">{index + 1}</td>
+                        <td className="px-3 py-2.5 break-all">
+                          <p
+                            className={clsx(
+                              "font-semibold",
+                              job.status === "success"
+                                ? "text-white"
+                                : "text-emerald-200/90 italic"
+                            )}
+                          >
+                            {job.profileName || "—"}
+                          </p>
+                          <p className="text-[12px] text-white/50 mt-0.5">{job.url}</p>
+                          {job.error && (
+                            <p className="text-[12px] text-rose-300/90 mt-1 leading-snug">
+                              {job.error}
+                            </p>
                           )}
-                        >
-                          {job.status === "running" && (
-                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                          )}
-                          {job.status.toUpperCase()}
-                        </span>
-                      </td>
-                      <td className="px-3 py-2 text-center font-semibold">
-                        {job.records ? `${job.records} fetched` : "—"}
-                      </td>
-                    </tr>
-                  ))}
+                        </td>
+                        <td className="px-3 py-2.5">
+                          <span
+                            className={clsx(
+                              "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-all duration-300",
+                              statusStyles[job.status]
+                            )}
+                          >
+                            {job.status === "running" && (
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            )}
+                            {job.status.toUpperCase()}
+                          </span>
+                        </td>
+                        <td className="px-3 py-2.5 text-center font-semibold">
+                          {job.records ? `${job.records} fetched` : "—"}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

@@ -114,18 +114,20 @@ export const baseToastConfig = {
 export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // Human readable configs that power the speed cards.
+export const MAX_PAGES = 20;
+
 export const SCRAPE_MODES = {
   slow: {
     label: "Slow mode",
     subtitle: "Safest flow, keeps IPs warm on heavy use.",
     helper: "Adds a cool-down so schedulers rarely flag you.",
-    delaySeconds: 0,
+    delaySeconds: 5,
   },
   medium: {
     label: "Medium speed",
     subtitle: "Balanced — good for most day-to-day pulls.",
     helper: "Balanced settings for most day-to-day pulls.",
-    delaySeconds: 0,
+    delaySeconds: 2,
   },
   fast: {
     label: "Fast mode",

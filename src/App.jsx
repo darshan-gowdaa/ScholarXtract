@@ -18,15 +18,23 @@ import {
 } from "./components/skeletons/Skeletons.jsx";
 import { ToastContainer, Slide } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
+import { Analytics } from "@vercel/analytics/react";
+import { SpeedInsights } from "@vercel/speed-insights/react";
+
+// ── Cache toast className functions at module level to avoid re-creation each render ──
+const toastClassName = ({ defaultClassName } = {}) =>
+  `${defaultClassName ?? ""} ios-toast`;
+const toastBodyClassName = ({ defaultClassName } = {}) =>
+  `${defaultClassName ?? ""} ios-toast-body`;
+const toastProgressClassName = ({ defaultClassName } = {}) =>
+  `${defaultClassName ?? ""} ios-toast-progress`;
+
 const Hero = lazy(() => import("./components/organisms/Hero.jsx"));
 const ResultTable = lazy(() => import("./components/organisms/ResultTable.jsx"));
 const LoadingPanel = lazy(() => import("./components/molecules/LoadingPanel.jsx"));
 const ScholarForm = lazy(() => import("./components/molecules/ScholarForm.jsx"));
 const StatsPanel = lazy(() => import("./components/organisms/StatsPanel.jsx"));
-
-import { Analytics } from "@vercel/analytics/react";
-import { SpeedInsights } from "@vercel/speed-insights/react";
-
+const BulkModePage = lazy(() => import("./components/organisms/BulkModePage.jsx"));
 
 import {
   EXAMPLE_URL,
@@ -36,8 +44,7 @@ import {
 } from "./constants/appConstants.js";
 import useScholarScraper from "./hooks/useScholarScraper.js";
 import useBulkScholarQueue from "./hooks/useBulkScholarQueue.js";
-
-const BulkModePage = lazy(() => import("./components/organisms/BulkModePage.jsx"));
+import useQuoteTicker from "./hooks/useQuoteTicker.js";
 
 const viewSlideVariants = {
   enter: (direction) => ({
@@ -77,6 +84,8 @@ function App() {
     setters: { setProfileUrl, setScrapeMode },
     actions: { handleScrape, handleDownload },
   } = useScholarScraper();
+  
+  const quoteIndex = useQuoteTicker(isLoading, QUOTES.length, 4000);
 
   const bulkQueue = useBulkScholarQueue("fast");
   const handleSingleScrape = useCallback(
@@ -121,7 +130,7 @@ function App() {
   }, [downloadReady]);
 
   return (
-    <div className="min-h-screen bg-ink bg-hero-gradient text-white">
+    <div className="min-h-screen bg-ink bg-hero-gradient text-white" id="app-root">
       <Helmet>
         <title>DG | ScholarXtract - Advanced Academic Profiling</title>
         <meta name="description" content="Extract titles, authors, and citations automatically from Google Scholar profiles." />
@@ -144,7 +153,8 @@ function App() {
         </script>
       </Helmet>
       <main className="mx-auto flex w-full max-w-6xl flex-col gap-4 sm:gap-8 px-3 sm:px-4 pb-12 sm:pb-16 pt-6 sm:pt-10 md:pt-12">
-        <header>
+        {/* min-height prevents CLS while Hero lazy-loads */}
+        <header style={{ minHeight: "220px" }}>
           <Suspense fallback={<HeroSkeleton />}>
             <Hero
               activeView={activeView}
@@ -223,7 +233,7 @@ function App() {
       {isLoading && (
         <Suspense fallback={<LoadingSkeleton />}>
           <LoadingPanel
-            quotes={QUOTES}
+            quote={QUOTES[quoteIndex]}
             progressLogs={progressLogs}
           />
         </Suspense>
@@ -239,15 +249,9 @@ function App() {
         pauseOnFocusLoss={false}
         draggable={false}
         hideProgressBar={baseToastConfig.hideProgressBar}
-        toastClassName={({ defaultClassName }) =>
-          `${defaultClassName} ios-toast`
-        }
-        bodyClassName={({ defaultClassName }) =>
-          `${defaultClassName} ios-toast-body`
-        }
-        progressClassName={({ defaultClassName }) =>
-          `${defaultClassName} ios-toast-progress`
-        }
+        toastClassName={toastClassName}
+        bodyClassName={toastBodyClassName}
+        progressClassName={toastProgressClassName}
       />
       <Analytics />
       <SpeedInsights />

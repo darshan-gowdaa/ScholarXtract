@@ -8,13 +8,12 @@ import BulkUploadPanel from "./BulkUploadPanel.jsx";
 import BulkImportDialog from "./BulkImportDialog.jsx";
 import ResultTable from "./ResultTable.jsx";
 import StatsPanel from "./StatsPanel.jsx";
-import LoadingPanel from "../molecules/LoadingPanel.jsx";
-import { QUOTES, baseToastConfig } from "../../constants/appConstants.js";
+import { baseToastConfig } from "../../constants/appConstants.js";
 
 const computeMetrics = (articles) => {
   const totalCitations = articles.reduce((sum, a) => sum + Number(a.citedBy || 0), 0);
   const buckets = new Map();
-  
+
   articles.forEach((article) => {
     const year = Number(article.year);
     if (!Number.isFinite(year)) return;
@@ -28,7 +27,7 @@ const computeMetrics = (articles) => {
     totalCitations,
     yearlyStats: Array.from(buckets.entries())
       .sort((a, b) => b[0] - a[0])
-      .map(([year, stats]) => ({ year, ...stats }))
+      .map(([year, stats]) => ({ year, ...stats })),
   };
 };
 
@@ -43,7 +42,8 @@ const BulkModePage = ({ bulkQueue }) => {
       runningJob,
       batchResults,
       bannerMessage,
-      hasAutoDownloadedBatch,
+      _hasAutoDownloadedBatch,
+      lastCompletedJobId,
     },
     actions: {
       handleWorkbookSelection,
@@ -57,7 +57,6 @@ const BulkModePage = ({ bulkQueue }) => {
   const [activeProfileId, setActiveProfileId] = useState("all");
   const [profileSearch, setProfileSearch] = useState("");
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
-  const [isLoadingVisible, setIsLoadingVisible] = useState(true);
   const [isImportDialogOpen, setIsImportDialogOpen] = useState(false);
   const [isRemoteCsvLoading, setIsRemoteCsvLoading] = useState(false);
   const profileMenuRef = useRef(null);
@@ -80,7 +79,7 @@ const BulkModePage = ({ bulkQueue }) => {
   const deriveFallbackNameFromUrl = (url) => {
     try {
       const parsed = new URL(url);
-      const segments = parsed.pathname.split("/").filter(s => s && s.toLowerCase() !== "pub");
+      const segments = parsed.pathname.split("/").filter((s) => s && s.toLowerCase() !== "pub");
       const candidate = segments[segments.length - 1] || parsed.hostname;
       return decodeURIComponent(candidate).replace(/[-_]/g, " ").trim();
     } catch {
@@ -109,33 +108,43 @@ const BulkModePage = ({ bulkQueue }) => {
 
   const filteredProfiles = useMemo(() => {
     const term = profileSearch.trim().toLowerCase();
-    return term ? profiles.filter(p => p.label.toLowerCase().includes(term)) : profiles;
+    return term ? profiles.filter((p) => p.label.toLowerCase().includes(term)) : profiles;
   }, [profiles, profileSearch]);
+
+  // Memoize the merged article list separately so computeMetrics
+  // doesn't re-run on profile-picker interactions when mode is "all"
+  const mergedArticles = useMemo(
+    () => batchResults.flatMap((r) => r.articles),
+    [batchResults]
+  );
 
   const { articlesForView, profileNameForView, statsForView } = useMemo(() => {
     if (!batchResults.length) {
       return { articlesForView: [], profileNameForView: "", statsForView: { totalCitations: 0, yearlyStats: [] } };
     }
-
     if (activeProfileId === "all") {
-      const merged = batchResults.flatMap(r => r.articles);
-      return { articlesForView: merged, profileNameForView: "All profiles (combined)", statsForView: computeMetrics(merged) };
+      return { articlesForView: mergedArticles, profileNameForView: "All profiles (combined)", statsForView: computeMetrics(mergedArticles) };
     }
-
-    const target = batchResults.find(r => r.jobId === activeProfileId || r.profileName === activeProfileId);
+    const target = batchResults.find((r) => r.jobId === activeProfileId || r.profileName === activeProfileId);
     if (!target) {
-      const merged = batchResults.flatMap(r => r.articles);
-      return { articlesForView: merged, profileNameForView: "All profiles (combined)", statsForView: computeMetrics(merged) };
+      return { articlesForView: mergedArticles, profileNameForView: "All profiles (combined)", statsForView: computeMetrics(mergedArticles) };
     }
-
-    return { articlesForView: target.articles, profileNameForView: target.profileName || target.url, statsForView: computeMetrics(target.articles) };
-  }, [activeProfileId, batchResults]);
+    return {
+      articlesForView: target.articles,
+      profileNameForView: target.profileName || target.url,
+      statsForView: computeMetrics(target.articles),
+    };
+  }, [activeProfileId, batchResults, mergedArticles]);
 
   const filteredArticles = useMemo(
-    () => activeYearFilter ? articlesForView.filter(a => Number(a.year) === Number(activeYearFilter)) : articlesForView,
+    () =>
+      activeYearFilter
+        ? articlesForView.filter((a) => Number(a.year) === Number(activeYearFilter))
+        : articlesForView,
     [articlesForView, activeYearFilter]
   );
 
+  // Close profile dropdown on outside click
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (profileMenuRef.current && !profileMenuRef.current.contains(e.target)) {
@@ -148,42 +157,33 @@ const BulkModePage = ({ bulkQueue }) => {
     }
   }, [isProfileMenuOpen]);
 
+  // Scroll to results summary section when the batch finishes
   useEffect(() => {
     if (batchResults.length && !isBatchRunning && summaryRef.current) {
       summaryRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
     }
   }, [batchResults.length, isBatchRunning]);
 
-  useEffect(() => {
-    if (batchDownloadReady && !hasAutoDownloadedBatch && batchResults.length) {
-      handleBatchDownload();
-    }
-  }, [batchDownloadReady, batchResults, handleBatchDownload, hasAutoDownloadedBatch]);
+  // Auto-download removed per requirement.
 
   const handleSelectFile = async (file) => {
-    setIsLoadingVisible(true);
     setIsImportDialogOpen(false);
     await handleWorkbookSelection(file);
   };
 
   const handleImportCsvSource = async (source) => {
     if (!source?.url) return;
-    setIsLoadingVisible(true);
     const startedAt = Date.now();
     setIsRemoteCsvLoading(true);
-
     try {
       const fileName = await deriveFileNameFromSource(source);
       const response = await fetch(source.url);
       if (!response.ok) throw new Error("Unable to download CSV from that URL.");
-
       const blob = await response.blob();
       const file = new File([blob], fileName, { type: blob.type || "text/csv" });
       await handleWorkbookSelection(file, { sourceId: source.id || null, sourceType: "remote-csv" });
-      
       const remaining = Math.max(0, 3000 - (Date.now() - startedAt));
-      if (remaining) await new Promise(res => setTimeout(res, remaining));
-      
+      if (remaining) await new Promise((res) => setTimeout(res, remaining));
       setIsRemoteCsvLoading(false);
       setIsImportDialogOpen(false);
     } catch (error) {
@@ -194,12 +194,14 @@ const BulkModePage = ({ bulkQueue }) => {
     }
   };
 
-  const currentProfileLabel = activeProfileId === "all"
-    ? "All profiles (combined)"
-    : profiles.find(p => p.id === activeProfileId)?.label || "Select profile";
+  const currentProfileLabel =
+    activeProfileId === "all"
+      ? "All profiles (combined)"
+      : profiles.find((p) => p.id === activeProfileId)?.label || "Select profile";
 
   return (
     <div className="flex flex-col gap-5 sm:gap-7">
+      {/* Error banner */}
       {bannerMessage?.type === "error" && (
         <Motion.div
           initial={{ opacity: 0, y: 10 }}
@@ -210,17 +212,18 @@ const BulkModePage = ({ bulkQueue }) => {
         </Motion.div>
       )}
 
+      {/* ── Upload queue + glowing progress rail ── */}
       <BulkUploadPanel
-        scrapeModeLabel="Fast"
         batchJobs={batchJobs}
         uploadError={uploadError}
         isBatchRunning={isBatchRunning}
         runningJob={runningJob}
         completedJobs={completedJobs}
         batchDownloadReady={batchDownloadReady}
+        lastCompletedJobId={lastCompletedJobId}
         onOpenImportDialog={() => setIsImportDialogOpen(true)}
-        onStartBatch={() => { setIsLoadingVisible(true); startBatchScrape(); }}
-        onResetBatch={() => { setIsLoadingVisible(true); resetBatch(); }}
+        onStartBatch={startBatchScrape}
+        onResetBatch={resetBatch}
         onDownloadBatch={handleBatchDownload}
       />
 
@@ -233,6 +236,7 @@ const BulkModePage = ({ bulkQueue }) => {
         isImporting={isBatchRunning}
       />
 
+      {/* ── Results: profile picker + stats + articles ── */}
       {batchResults.length > 0 && (
         <section ref={summaryRef} className="space-y-4 sm:space-y-5">
           <Motion.div
@@ -245,15 +249,18 @@ const BulkModePage = ({ bulkQueue }) => {
                 <p className="text-xs uppercase tracking-[0.3em] text-white/60">Scholar</p>
                 <div className="flex items-center gap-2 text-sm text-white/70 sm:ml-auto">
                   <Users className="h-4 w-4 text-white/60" />
-                  <span>{profiles.length} profile{profiles.length === 1 ? "" : "s"} processed.</span>
+                  <span>
+                    {profiles.length} profile{profiles.length === 1 ? "" : "s"} processed.
+                  </span>
                 </div>
               </div>
 
               <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:items-center sm:justify-between">
+                {/* Profile picker */}
                 <div className="relative w-full sm:max-w-sm" ref={profileMenuRef}>
                   <button
                     type="button"
-                    onClick={() => setIsProfileMenuOpen(o => !o)}
+                    onClick={() => setIsProfileMenuOpen((o) => !o)}
                     className="flex w-full items-center justify-between rounded-2xl border border-white/25 bg-white/10 px-3 py-2 text-xs sm:text-sm font-semibold text-white/90 hover:border-white/40 hover:bg-white/20 transition"
                   >
                     <span className="truncate">{currentProfileLabel}</span>
@@ -271,7 +278,7 @@ const BulkModePage = ({ bulkQueue }) => {
                         <input
                           type="text"
                           value={profileSearch}
-                          onChange={e => setProfileSearch(e.target.value)}
+                          onChange={(e) => setProfileSearch(e.target.value)}
                           placeholder="Search profile…"
                           className="w-full rounded-xl border border-white/15 bg-black/40 px-3 py-1.5 text-xs text-white placeholder:text-white/40 focus:outline-none focus:ring-0 focus:border-white/40"
                         />
@@ -286,7 +293,7 @@ const BulkModePage = ({ bulkQueue }) => {
                         >
                           <span>All profiles (combined)</span>
                         </button>
-                        {filteredProfiles.map(p => (
+                        {filteredProfiles.map((p) => (
                           <button
                             key={p.id}
                             type="button"
@@ -339,30 +346,7 @@ const BulkModePage = ({ bulkQueue }) => {
         </section>
       )}
 
-      {isBatchRunning && isLoadingVisible && (
-        <LoadingPanel
-          quotes={QUOTES}
-          progressLogs={[
-            batchJobs.length ? `[${completedJobs}/${batchJobs.length}] Batch scrape in progress…` : "Scraping queued Google Scholar profiles…",
-            runningJob ? `→ Active: ${runningJob.profileName || runningJob.url}` : "→ Waiting for next profile…",
-            "Contacting Google Scholar via ScraperAPI (rotating proxies)…",
-            "Walking through result pages and collecting publications…",
-          ]}
-          onHide={() => setIsLoadingVisible(false)}
-        />
-      )}
-
-      {isBatchRunning && !isLoadingVisible && (
-        <button
-          type="button"
-          onClick={() => setIsLoadingVisible(true)}
-          className="fixed bottom-5 right-5 z-30 inline-flex items-center gap-2 rounded-full border border-white/30 bg-black/70 px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.25em] text-white/80 hover:bg-black hover:text-white transition-colors animate-pulse"
-        >
-          <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-          Show loading panel
-        </button>
-      )}
-
+      {/* Remote spreadsheet import loading pill */}
       {isRemoteCsvLoading && (
         <div className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 rounded-full border border-emerald-300/60 bg-emerald-500/20 px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.25em] text-emerald-50 shadow-[0_10px_30px_rgba(16,185,129,0.45)]">
           <Loader2 className="h-3.5 w-3.5 animate-spin" />
