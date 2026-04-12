@@ -13,7 +13,8 @@ import {
 
 const useScholarScraper = () => {
   const [profileUrl, setProfileUrl] = useState("");
-  // Derived directly — no state needed, avoids an extra render on mode change
+  const [scrapeMode, setScrapeMode] = useState("fast");
+  // derived — avoids extra render on mode change
   const delaySeconds = useMemo(
     () => SCRAPE_MODES[scrapeMode]?.delaySeconds ?? 0,
     [scrapeMode]
@@ -23,7 +24,6 @@ const useScholarScraper = () => {
   const [progressLogs, setProgressLogs] = useState([]);
   const [downloadReady, setDownloadReady] = useState(false);
   const [scholarName, setScholarName] = useState("");
-  const [scrapeMode, setScrapeMode] = useState("fast");
 
   const milestoneRef = useRef(0);
 
