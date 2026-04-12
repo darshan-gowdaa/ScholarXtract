@@ -12,7 +12,9 @@ import {
   SearchX,
 } from "lucide-react";
 import * as XLSX from "xlsx";
+import { toast } from "react-toastify";
 import ExportMenu from "../molecules/ExportMenu.jsx";
+import { baseToastConfig } from "../../constants/appConstants.js";
 
 const normalizeScholarLink = (rawLink) => {
   if (!rawLink) return "";
@@ -179,7 +181,12 @@ const ResultTable = ({
       direction: prev.key === key && prev.direction === "asc" ? "desc" : "asc",
     }));
 
-  const handleExport = (format) => {
+  const handleExport = async (format) => {
+    if (!sortedArticles || !sortedArticles.length) {
+      toast.info("No data available to export.", baseToastConfig);
+      return;
+    }
+
     const headers = ["Title", "Authors", "Year", "Cited By", "Article Link", "Cited By Link"];
     const rows = sortedArticles.map((a) => ({
       "Title": a.title || "",
@@ -190,10 +197,9 @@ const ResultTable = ({
       "Cited By Link": a.citedByLink || "",
     }));
     
-    import("../../utils/exportUtils.js").then(({ executeExport }) => {
-      const filename = `Bulk_Fetch_${new Date().toISOString().replace(/[:.]/g, "-").slice(0, -5)}`;
-      executeExport(rows, format, filename, headers);
-    });
+    const { executeExport } = await import("../../utils/exportUtils.js");
+    const filename = `Bulk_Fetch_${new Date().toISOString().replace(/[:.]/g, "-").slice(0, -5)}`;
+    await executeExport(rows, format, filename, headers);
   };
 
   const renderSortIndicator = (key) => {

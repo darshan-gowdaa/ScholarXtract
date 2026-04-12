@@ -489,7 +489,7 @@ const useBulkScholarQueue = (scrapeMode) => {
     }
   }, [isBatchRunning, scrapeMode]);
 
-  const handleBatchDownload = useCallback((format = 'xlsx') => {
+  const handleBatchDownload = useCallback(async (format = 'xlsx') => {
     if (!batchResults.length) {
       try {
         toast.error(
@@ -569,12 +569,12 @@ const useBulkScholarQueue = (scrapeMode) => {
          return;
       }
 
-      import("../utils/exportUtils.js").then(({ executeExport }) => {
-        const baseFilename = buildWorkbookFileName().replace(/\.xlsx$/, "");
-        executeExport(flatData, format, baseFilename, Object.keys(flatData[0]));
-        setHasAutoDownloadedBatch(true);
-        toast.success("Download completed.", { ...baseToastConfig });
-      });
+      const { executeExport } = await import("../utils/exportUtils.js");
+      const baseFilename = buildWorkbookFileName().replace(/\.xlsx$/, "");
+      await executeExport(flatData, format, baseFilename, Object.keys(flatData[0]));
+      
+      setHasAutoDownloadedBatch(true);
+      toast.success("Download completed.", { ...baseToastConfig });
     }
   }, [batchDownloadReady, batchJobs, batchResults]);
 

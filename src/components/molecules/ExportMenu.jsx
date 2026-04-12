@@ -1,6 +1,8 @@
 import React, { useState, useRef, useEffect } from "react";
 import { Download, FileSpreadsheet, FileText, File, Loader2 } from "lucide-react";
 import { motion as Motion, AnimatePresence } from "framer-motion";
+import { toast } from "react-toastify";
+import { baseToastConfig } from "../../constants/appConstants.js";
 
 export const ExportMenu = ({ onExport, disabled, buttonText = "Export", className = "", iconSize = "h-4 w-4", buttonClass = "" }) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -23,6 +25,12 @@ export const ExportMenu = ({ onExport, disabled, buttonText = "Export", classNam
     setTimeout(async () => {
       try {
         await onExport(format);
+      } catch (error) {
+        console.error("[Export Error]", error);
+        toast.error(
+          "Export failed. Please check your data or try another format. If the issue persists, please contact your administrator for assistance.",
+          baseToastConfig
+        );
       } finally {
         setIsExporting(false);
       }

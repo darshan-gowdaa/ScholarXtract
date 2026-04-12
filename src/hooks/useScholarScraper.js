@@ -192,7 +192,7 @@ const useScholarScraper = () => {
   );
 
   // export articles
-  const handleDownload = useCallback((format = 'xlsx') => {
+  const handleDownload = useCallback(async (format = 'xlsx') => {
     if (!articles.length) {
       toast.info("Scrape first, download later.", { ...baseToastConfig });
       return;
@@ -215,13 +215,13 @@ const useScholarScraper = () => {
       "Citations Link": article.citedByLink,
     }));
 
-    import("../utils/exportUtils.js").then(({ executeExport }) => {
-      const baseFilename = getDownloadFileName().replace(/\.xlsx$/, "");
-      executeExport(formatted, format, baseFilename, Object.keys(formatted[0] || {}));
-      setDownloadReady(false);
-      toast.success("Export ready. Check your downloads.", {
-        ...baseToastConfig,
-      });
+    const { executeExport } = await import("../utils/exportUtils.js");
+    const baseFilename = getDownloadFileName().replace(/\.xlsx$/, "");
+    await executeExport(formatted, format, baseFilename, Object.keys(formatted[0] || {}));
+    
+    setDownloadReady(false);
+    toast.success("Export ready. Check your downloads.", {
+      ...baseToastConfig,
     });
   }, [articles, downloadReady, getDownloadFileName]);
 
