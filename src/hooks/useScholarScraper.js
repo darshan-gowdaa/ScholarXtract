@@ -93,7 +93,8 @@ const useScholarScraper = () => {
 
   // safe XLSX filename from scholar name
   const getDownloadFileName = useCallback(() => {
-    const date = new Date().toISOString().split('T')[0];
+    const now = new Date();
+    const date = `${String(now.getDate()).padStart(2, '0')}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getFullYear()).slice(-2)}`;
     const fallback = "Profile_Extraction";
     
     if (!scholarName) return `ScholarXtract_${fallback}_${date}.xlsx`;

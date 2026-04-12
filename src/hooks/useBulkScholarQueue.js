@@ -122,8 +122,9 @@ const sanitizeSheetName = (label, fallbackIndex) => {
 };
 
 const buildWorkbookFileName = () => {
-  const date = new Date().toISOString().split('T')[0];
-  const time = new Date().toTimeString().split(' ')[0].replace(/:/g, '');
+  const now = new Date();
+  const date = `${String(now.getDate()).padStart(2, '0')}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getFullYear()).slice(-2)}`;
+  const time = now.toTimeString().split(' ')[0].replace(/:/g, '');
   return `ScholarXtract_Bulk_Report_${date}_${time}.xlsx`;
 };
 
