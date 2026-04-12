@@ -122,8 +122,9 @@ const sanitizeSheetName = (label, fallbackIndex) => {
 };
 
 const buildWorkbookFileName = () => {
-  const stamp = new Date().toISOString().replace(/[:.]/g, "-");
-  return `scholar-batch-${stamp}.xlsx`;
+  const date = new Date().toISOString().split('T')[0];
+  const time = new Date().toTimeString().split(' ')[0].replace(/:/g, '');
+  return `ScholarXtract_Bulk_Report_${date}_${time}.xlsx`;
 };
 
 const useBulkScholarQueue = (scrapeMode) => {

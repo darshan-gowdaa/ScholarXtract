@@ -250,10 +250,10 @@ const BulkUploadPanel = ({
             {/* Jobs table */}
             <div
               ref={tableContainerRef}
-              className="max-h-72 overflow-y-auto rounded-xl border border-white/10"
+              className="max-h-72 w-full overflow-y-auto overflow-x-auto rounded-xl border border-white/10"
             >
-              <table className="w-full text-sm">
-                <thead className="sticky top-0 z-10 bg-white/10 backdrop-blur-md border-b border-white/10 text-left uppercase text-[10px] tracking-[0.25em] text-white/70 font-semibold shadow-sm">
+              <table className="w-full text-sm min-w-max">
+                <thead className="sticky top-0 z-10 bg-black/40 backdrop-blur-xl border-b border-white/20 shadow-md text-left uppercase text-[10px] tracking-[0.25em] text-white/70 font-semibold">
                   <tr>
                     <th className="px-3 py-3">#</th>
                     <th className="px-3 py-3">Profile URL</th>

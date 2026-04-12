@@ -93,16 +93,20 @@ const useScholarScraper = () => {
 
   // safe XLSX filename from scholar name
   const getDownloadFileName = useCallback(() => {
-    const fallback = "scholar_profile_articles";
-    if (!scholarName) return `${fallback}.xlsx`;
-    const trimmed = scholarName.trim().toLowerCase();
-    if (!trimmed) return `${fallback}.xlsx`;
-    const safe = trimmed
-      .replace(/[^a-z0-9\s-]/g, "")
-      .replace(/\s+/g, "-")
-      .replace(/-+/g, "-")
-      .replace(/^-|-$/g, "");
-    return `${safe || fallback}-articles.xlsx`;
+    const date = new Date().toISOString().split('T')[0];
+    const fallback = "Profile_Extraction";
+    
+    if (!scholarName) return `ScholarXtract_${fallback}_${date}.xlsx`;
+    
+    let safeName = scholarName.trim()
+      .split(/\s+/)
+      .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+      .join("_")
+      .replace(/[^a-zA-Z0-9_]/g, "");
+      
+    if (!safeName) safeName = fallback;
+    
+    return `ScholarXtract_${safeName}_${date}.xlsx`;
   }, [scholarName]);
 
   // main scrape flow
