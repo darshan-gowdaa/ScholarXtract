@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-label="ScholarXtract dark academic showcase banner">
+  <defs>
+    <radialGradient id="glowSky" cx="82%" cy="18%" r="48%">
+      <stop offset="0%" stop-color="#73c0f4" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#73c0f4" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowSun" cx="55%" cy="95%" r="42%">
+      <stop offset="0%" stop-color="#f6c343" stop-opacity="0.11"/>
+      <stop offset="100%" stop-color="#f6c343" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowRose" cx="16%" cy="22%" r="44%">
+      <stop offset="0%" stop-color="#ff6b9c" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#ff6b9c" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="accentLine" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#ff6b9c"/>
+      <stop offset="50%" stop-color="#73c0f4"/>
+      <stop offset="100%" stop-color="#f6c343"/>
+    </linearGradient>
+    <linearGradient id="wordmarkGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#73c0f4"/>
+      <stop offset="58%" stop-color="#f6c343"/>
+      <stop offset="100%" stop-color="#ff6b9c"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Obsidian canvas -->
+  <rect width="1200" height="320" rx="28" fill="#030208"/>
+  <rect width="1200" height="320" rx="28" fill="url(#glowRose)"/>
+  <rect width="1200" height="320" rx="28" fill="url(#glowSky)"/>
+  <rect width="1200" height="320" rx="28" fill="url(#glowSun)"/>
+  <rect x="1" y="1" width="1198" height="318" rx="27" fill="none" stroke="#25213a" stroke-width="1.5"/>
+
+  <!-- Subtle top hairline gradient -->
+  <rect x="48" y="0" width="260" height="2" rx="1" fill="url(#accentLine)" opacity="0.75"/>
+
+  <!-- Right architectural extraction card -->
+  <rect x="752" y="28" width="420" height="264" rx="24" fill="#0f0d18" stroke="#26223b" stroke-width="1.5"/>
+
+  <!-- Step 1: Source -->
+  <rect x="778" y="52" width="368" height="46" rx="12" fill="#151225" stroke="#2d2846" stroke-width="1"/>
+  <circle cx="800" cy="75" r="5" fill="#73c0f4"/>
+  <text x="816" y="72" font-family="'Inter', 'Segoe UI', system-ui, sans-serif" font-size="11" font-weight="600" fill="#9fb8d4" letter-spacing="1.2">INPUT</text>
+  <text x="816" y="88" font-family="'Fira Code', ui-monospace, monospace" font-size="12" fill="#e6ecf5">scholar.google.com/citations?user=...</text>
+
+  <!-- Connector -->
+  <line x1="800" y1="98" x2="800" y2="112" stroke="#3a3458" stroke-width="1.5"/>
+
+  <!-- Step 2: Proxy rotation -->
+  <rect x="778" y="112" width="368" height="46" rx="12" fill="#151225" stroke="#2d2846" stroke-width="1"/>
+  <circle cx="800" cy="135" r="5" fill="#f6c343"/>
+  <text x="816" y="132" font-family="'Inter', 'Segoe UI', system-ui, sans-serif" font-size="11" font-weight="600" fill="#f6c343" letter-spacing="1.2">PROXY + PARSE</text>
+  <text x="816" y="148" font-family="'Fira Code', ui-monospace, monospace" font-size="12" fill="#e6ecf5">ScraperAPI (1&#8211;8 keys) &#183; Cheerio</text>
+
+  <!-- Connector -->
+  <line x1="800" y1="158" x2="800" y2="172" stroke="#3a3458" stroke-width="1.5"/>
+
+  <!-- Step 3: Output pills -->
+  <rect x="778" y="172" width="116" height="44" rx="12" fill="#0d211c" stroke="#34d399" stroke-opacity="0.45" stroke-width="1"/>
+  <text x="836" y="199" text-anchor="middle" font-family="'Fira Code', ui-monospace, monospace" font-size="13" font-weight="600" fill="#6ee7b7">.xlsx</text>
+
+  <rect x="904" y="172" width="116" height="44" rx="12" fill="#101c2a" stroke="#73c0f4" stroke-opacity="0.45" stroke-width="1"/>
+  <text x="962" y="199" text-anchor="middle" font-family="'Fira Code', ui-monospace, monospace" font-size="13" font-weight="600" fill="#9dd2f8">.csv</text>
+
+  <rect x="1030" y="172" width="116" height="44" rx="12" fill="#261321" stroke="#ff6b9c" stroke-opacity="0.45" stroke-width="1"/>
+  <text x="1088" y="199" text-anchor="middle" font-family="'Fira Code', ui-monospace, monospace" font-size="13" font-weight="600" fill="#ff9aba">.pdf</text>
+
+  <!-- Palette bar matching src/index.css tokens -->
+  <text x="778" y="264" font-family="'Fira Code', ui-monospace, monospace" font-size="11.5" fill="#8b88a3">20 pages/profile &#183; 25 bulk queue</text>
+  <circle cx="1056" cy="260" r="7.5" fill="#0f0d18" stroke="#3b3656" stroke-width="1"/>
+  <circle cx="1078" cy="260" r="7.5" fill="#73c0f4"/>
+  <circle cx="1100" cy="260" r="7.5" fill="#f6c343"/>
+  <circle cx="1122" cy="260" r="7.5" fill="#ff6b9c"/>
+  <circle cx="1144" cy="260" r="7.5" fill="#34d399"/>
+
+  <!-- Left brand column -->
+  <g transform="translate(48 54)">
+    <!-- Rounded emblem with academic cap glyph -->
+    <rect width="60" height="60" rx="16" fill="#151225" stroke="#2f2a4a" stroke-width="1.5"/>
+    <path d="M30 16 L50 26 L30 36 L10 26 Z" fill="none" stroke="#f6c343" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M18 30.5 V39 C18 42.5 23.4 45 30 45 C36.6 45 42 42.5 42 39 V30.5" fill="none" stroke="#73c0f4" stroke-width="2" stroke-linecap="round"/>
+    <line x1="48" y1="27" x2="48" y2="39" stroke="#f6c343" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="48" cy="40.5" r="2" fill="#f6c343"/>
+
+    <text x="78" y="29" font-family="'Inter', 'Segoe UI', system-ui, sans-serif" font-size="35" font-weight="700" fill="url(#wordmarkGrad)">ScholarXtract</text>
+    <text x="79" y="52" font-family="'Inter', 'Segoe UI', system-ui, sans-serif" font-size="13.5" font-weight="500" fill="#9fb8d4" letter-spacing="0.4">Google Scholar Profile Extractor &#183; Single &amp; Bulk Modes</text>
+
+    <text x="0" y="116" font-family="'Inter', 'Segoe UI', system-ui, sans-serif" font-size="25" font-weight="600" fill="#f3f4f8">Extract titles, authors, years &amp; citations.</text>
+    <text x="0" y="150" font-family="'Inter', 'Segoe UI', system-ui, sans-serif" font-size="15.5" fill="#9a97b2">Single-profile pulls, Excel-driven bulk queues with Google Sheets CSV</text>
+    <text x="0" y="174" font-family="'Inter', 'Segoe UI', system-ui, sans-serif" font-size="15.5" fill="#9a97b2">sources, rotating ScraperAPI proxies, and XLSX, CSV &amp; PDF exports.</text>
+
+    <!-- Quiet metadata chips -->
+    <rect x="0" y="200" width="144" height="30" rx="15" fill="#151225" stroke="#2d2846" stroke-width="1"/>
+    <text x="72" y="219.5" text-anchor="middle" font-family="'Inter', 'Segoe UI', system-ui, sans-serif" font-size="12.5" font-weight="500" fill="#9dd2f8">React 19 &#183; Vite 8</text>
+
+    <rect x="156" y="200" width="166" height="30" rx="15" fill="#151225" stroke="#2d2846" stroke-width="1"/>
+    <text x="239" y="219.5" text-anchor="middle" font-family="'Inter', 'Segoe UI', system-ui, sans-serif" font-size="12.5" font-weight="500" fill="#fde68a">Express 5 &#183; Cheerio</text>
+
+    <rect x="334" y="200" width="142" height="30" rx="15" fill="#151225" stroke="#2d2846" stroke-width="1"/>
+    <text x="405" y="219.5" text-anchor="middle" font-family="'Inter', 'Segoe UI', system-ui, sans-serif" font-size="12.5" font-weight="500" fill="#6ee7b7">XLSX &#183; CSV &#183; PDF</text>
+  </g>
+</svg>
