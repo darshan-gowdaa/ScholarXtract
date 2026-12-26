@@ -1,6 +1,6 @@
 <div align="center">
 
-![ScholarXtract — Dark Academic Extraction Cover](docs/screens/readme-hero.svg)
+![ScholarXtract — Real UI Showcase](docs/screens/hero-showcase.png)
 
 <br/>
 
@@ -57,23 +57,34 @@
 
 ## Screenshots
 
-Captured from the live app at [scholar-xtract.vercel.app](https://scholar-xtract.vercel.app) with no API calls triggered.
+All screenshots are rendered directly from the live app at [scholar-xtract.vercel.app](https://scholar-xtract.vercel.app).
+
+<sub>*Results, sort, export, and bulk-completion states use an illustrative sample researcher fixture intercepted via Playwright <code>page.route('**/api/scrape**', ...)</code> so zero paid ScraperAPI quota was consumed.*</sub>
+
+| Results dashboard & yearly metrics | Sortable table (`Cited ↓`) |
+| :---: | :---: |
+| <a href="docs/screens/desktop-results.png"><img src="docs/screens/desktop-results.png" alt="ScholarXtract desktop results view with Dr. Maya Raman KPI cards, yearly publication/citation pills, and sortable Articles published table" width="100%" /></a> | <a href="docs/screens/desktop-results-sorted.png"><img src="docs/screens/desktop-results-sorted.png" alt="ScholarXtract publications table sorted descending by Citations with Article and Citations links" width="100%" /></a> |
+| Total publications (`14`), citations (`2,302`), interactive year pills, and publication table | Click any column header (`Title`, `Authors`, `Cited`, `Year`) to sort ascending or descending |
+
+| Search filter & Export menu | Bulk Queue Mode (3/3 complete) |
+| :---: | :---: |
+| <a href="docs/screens/desktop-results-export.png"><img src="docs/screens/desktop-results-export.png" alt="ScholarXtract search filter active with Export dropdown showing Excel, CSV, and PDF options" width="100%" /></a> | <a href="docs/screens/desktop-bulk-results.png"><img src="docs/screens/desktop-bulk-results.png" alt="ScholarXtract Bulk Queue Mode showing 3/3 done 100% progress bar, SUCCESS status badges, profile selector, and combined totals" width="100%" /></a> |
+| Live search filtering paired with **Excel (`.xlsx`)**, **CSV (`.csv`)**, and **PDF (`.pdf`)** export menu | Multi-profile batch progress bar, per-row `SUCCESS` status, and combined profile switcher (`19` papers · `2,637` citations) |
 
 | Single Scholar Fetch (landing) | Example URL loaded · Medium speed |
 | :---: | :---: |
 | <a href="docs/screens/desktop-single.png"><img src="docs/screens/desktop-single.png" alt="ScholarXtract desktop landing view showing Single Scholar Fetch mode, URL input, and speed mode cards" width="100%" /></a> | <a href="docs/screens/desktop-single-ready.png"><img src="docs/screens/desktop-single-ready.png" alt="ScholarXtract desktop view with an example Google Scholar URL filled in, Fetch button revealed, and Medium speed selected" width="100%" /></a> |
 | Obsidian glassmorphic landing view with mode switcher and `Slow` / `Medium` / `Fast` speed cards | One-click **Example** fills the input client-side and reveals **Fetch** |
 
-| Bulk Queue Mode | Import Data Source modal |
+| Bulk Queue Mode (empty) | Import Data Source modal |
 | :---: | :---: |
 | <a href="docs/screens/desktop-bulk.png"><img src="docs/screens/desktop-bulk.png" alt="ScholarXtract Bulk Queue Mode view awaiting an Excel or CSV workbook import" width="100%" /></a> | <a href="docs/screens/desktop-bulk-import.png"><img src="docs/screens/desktop-bulk-import.png" alt="ScholarXtract Import Data Source modal with drag-and-drop upload and Edit CSVs button" width="100%" /></a> |
 | Multi-profile batch queue panel supporting `.xlsx`, `.xls`, and `.csv` | Drag-and-drop device upload plus saved Google Sheets CSV manager |
 
-<p align="center">
-  <a href="docs/screens/mobile-single.png"><img src="docs/screens/mobile-single.png" alt="ScholarXtract mobile viewport layout showing stacked mode tabs, compact icon buttons, and speed cards" width="320" /></a>
-  <br/>
-  <sub>Mobile responsive layout (<code>390×844</code>) with stacked mode switcher and icon-only URL actions.</sub>
-</p>
+| Mobile results cards (`390×844`) | Mobile landing (`390×844`) |
+| :---: | :---: |
+| <a href="docs/screens/mobile-results.png"><img src="docs/screens/mobile-results.png" alt="ScholarXtract mobile results view showing stacked article cards with citation counts and Article/Citations links" width="290" /></a> | <a href="docs/screens/mobile-single.png"><img src="docs/screens/mobile-single.png" alt="ScholarXtract mobile viewport layout showing stacked mode tabs, compact icon buttons, and speed cards" width="290" /></a> |
+| Responsive card layout with search, Export button, and direct links | Stacked mode switcher and icon-only URL actions |
 
 ## Architecture
 
